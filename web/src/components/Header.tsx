@@ -1,42 +1,46 @@
 import type { ConfigResponse } from '../types/contracts';
-import { modeParts } from '../state/format';
-import { Icon } from './Icon';
+
+/** Plain-language honesty tags from the server's mode config: what is real and what is not. */
+export function honestyTags(c: ConfigResponse): string[] {
+  const tel =
+    c.telephony === 'mock' ? 'Simulated phone line' : c.telephony === 'live' ? 'Live phone line' : `Phone line: ${c.telephony}`;
+  const tr =
+    c.transcripts === 'captions'
+      ? 'Sandbox captions'
+      : c.transcripts === 'live_stt' || c.transcripts === 'live'
+        ? 'Live speech-to-text'
+        : `Transcripts: ${c.transcripts}`;
+  const intent = c.intent === 'rules' ? 'Rule-based intent' : c.intent === 'llm' ? 'LLM intent' : `Intent: ${c.intent}`;
+  const tags = [tel, tr, intent];
+  if (c.sim_speed > 1) tags.push(`Running ${c.sim_speed}× faster`);
+  return tags;
+}
 
 export function ModeBadge({ config }: { config: ConfigResponse | null }) {
-  if (!config) return <span className="mode-badge quiet">Checking modes...</span>;
-  const p = modeParts(config);
+  if (!config) return <p className="mode-badge mode-wait">Checking modes...</p>;
   return (
-    <span className="mode-badge" title={`Version ${config.version}${config.demo ? ' · demo mode' : ''}`}>
-      <span data-mode="telephony">Telephony: {p.telephony}</span>
-      <i aria-hidden="true">·</i>
-      <span data-mode="transcripts">Transcripts: {p.transcripts}</span>
-      <i aria-hidden="true">·</i>
-      <span data-mode="intent">Intent: {p.intent}</span>
-      {config.sim_speed > 1 && (
-        <>
-          <i aria-hidden="true">·</i>
-          <span>Sim ×{config.sim_speed}</span>
-        </>
-      )}
-    </span>
+    <ul className="mode-badge" aria-label="What is simulated" title={`Version ${config.version}${config.demo ? ', demo mode' : ''}`}>
+      {honestyTags(config).map((t) => (
+        <li key={t}>{t}</li>
+      ))}
+    </ul>
   );
 }
 
 export function Header({ config, replay }: { config: ConfigResponse | null; replay?: boolean }) {
   return (
     <header className="topbar">
-      <div className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          <Icon name="phone" size={18} />
-        </span>
-        <h1>Helpline Hold Agent</h1>
-        {replay && (
-          <span className="replay-pill" title="Canned events, no backend">
-            Replay mode
-          </span>
-        )}
+      <div className="topbar-in">
+        <div className="brand">
+          <h1>Helpline Hold Agent</h1>
+          {replay && (
+            <span className="replay-tag" title="Canned events, no backend">
+              Replay, no backend
+            </span>
+          )}
+        </div>
+        <ModeBadge config={config} />
       </div>
-      <ModeBadge config={config} />
     </header>
   );
 }
@@ -44,8 +48,10 @@ export function Header({ config, replay }: { config: ConfigResponse | null; repl
 export function Footer() {
   return (
     <footer className="footer">
-      Simulated helplines for the demo. Not affiliated with any company. Works at http://localhost:8080 in Chrome (microphone needs
-      localhost or HTTPS).
+      <p>
+        Simulated helplines for the demo. Not affiliated with any company. Works at http://localhost:8080 in Chrome (the microphone
+        needs localhost or HTTPS).
+      </p>
     </footer>
   );
 }

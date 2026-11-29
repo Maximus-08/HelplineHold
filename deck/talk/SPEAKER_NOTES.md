@@ -61,7 +61,7 @@ How to use this file:
 
 **Video (12 s).** "Here's the credit-card call. The helpline asks for an OTP; the agent stops cold and hands you the keypad. The OTP never appears in any log, and CI checks that on every push."
 
-**Live.** If demoing live, run the Apex Bank card scenario here. This is the "symbol" of the talk [W]: the red AUTH WALL.
+**Live.** If demoing live, run the Apex Bank card scenario here. This is the "symbol" of the talk [W]: the red "OTP needed" screen (the AUTH_WALL state).
 
 ## 9 · Demo moment 2: when a person answers, it says what it is and steps aside
 

@@ -33,8 +33,10 @@ export function Intake({ text, onText, onSubmit, busy, error, notice }: Props) {
   return (
     // No permission prompt here: a notification prompt in the same gesture as the mic tap would
     // block speech recognition. UserApp asks on Find helpline / Call instead.
-    <section className="card intake" aria-label="Tell us what you need">
-      <h2 className="intake-title">What do you need help with?</h2>
+    <section className="wrap intake" aria-label="Tell us what you need">
+      <h2 className="intake-title" id="intake-q">
+        What do you need help with?
+      </h2>
       <p className="intake-sub">
         Say it in Hindi or English, or type it. We find the verified helpline, press through the menus and wait on hold. You join
         when a person answers.
@@ -70,7 +72,7 @@ export function Intake({ text, onText, onSubmit, busy, error, notice }: Props) {
               aria-label={listening ? 'Stop listening' : 'Speak your request'}
               disabled={busy}
             >
-              <Icon name="mic" size={30} />
+              <Icon name="mic" size={34} />
             </button>
           ) : (
             <p className="voice-unavailable" role="note">
@@ -87,48 +89,58 @@ export function Intake({ text, onText, onSubmit, busy, error, notice }: Props) {
         </div>
       </div>
 
-      <div className="chips" aria-label="Examples">
-        {EXAMPLES.map((ex) => (
-          <button
-            key={ex}
-            type="button"
-            className="chip-ex"
-            onClick={() => {
-              voice.stop();
-              onText(ex);
-              area.current?.focus();
-            }}
-            disabled={busy}
-          >
-            {ex}
-          </button>
-        ))}
-      </div>
-
-      {notice && <p className="notice" role="status">{notice}</p>}
+      {notice && (
+        <p className="note" role="status">
+          <Icon name="info" size={20} /> {notice}
+        </p>
+      )}
       {error && (
         <p className="form-error" role="alert">
-          {error}
+          <Icon name="alert" size={20} /> {error}
         </p>
       )}
 
       <div className="intake-actions">
-        <button type="button" className="btn btn-primary btn-lg" onClick={onSubmit} disabled={!canSubmit}>
-          {busy ? 'Finding the helpline...' : 'Find helpline'} <Icon name="arrow" size={20} />
+        <button type="button" className="btn btn-primary btn-xl" onClick={onSubmit} disabled={!canSubmit}>
+          {busy ? 'Finding the helpline...' : 'Find helpline'}
         </button>
       </div>
 
-      <ul className="promises" aria-label="How we handle your call">
-        <li>
-          <Icon name="shield" size={18} /> We only dial numbers from a verified directory.
-        </li>
-        <li>
-          <Icon name="lock" size={18} /> We never enter your OTP, PIN or card number. You do.
-        </li>
-        <li>
-          <Icon name="user" size={18} /> Take over or hang up with one tap, any time.
-        </li>
-      </ul>
+      <div className="intake-more">
+        <section className="examples" aria-labelledby="examples-h">
+          <h3 id="examples-h">Or start from an example</h3>
+          <ul aria-label="Examples">
+            {EXAMPLES.map((ex) => (
+              <li key={ex}>
+                <button
+                  type="button"
+                  className="example"
+                  onClick={() => {
+                    voice.stop();
+                    onText(ex);
+                    area.current?.focus();
+                  }}
+                  disabled={busy}
+                >
+                  {ex}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <ul className="promises" aria-label="How we handle your call">
+          <li>
+            <Icon name="shield" size={22} /> We only dial numbers from a verified directory.
+          </li>
+          <li>
+            <Icon name="lock" size={22} /> We never enter your OTP, PIN or card number. You do.
+          </li>
+          <li>
+            <Icon name="user" size={22} /> Take over or hang up with one tap, any time.
+          </li>
+        </ul>
+      </div>
     </section>
   );
 }

@@ -3,13 +3,13 @@ import type { ServerState } from '../types/contracts';
 import { Icon } from './Icon';
 
 const TITLE: Record<AlertItem['kind'], string> = {
-  loop: 'Stuck in a menu loop',
-  possible_human: 'Possible person on the line',
-  redial: 'Redialing',
-  cap_warning: 'Time limit warning',
-  no_input: 'No input',
-  off_hours: 'Outside helpline hours',
-  error: 'Problem',
+  loop: 'Stuck in a menu loop.',
+  possible_human: 'Possible person on the line.',
+  redial: 'Redialing.',
+  cap_warning: 'Time limit warning.',
+  no_input: 'No input.',
+  off_hours: 'Outside helpline hours.',
+  error: 'Problem.',
 };
 
 function messageFor(a: AlertItem): string {
@@ -40,19 +40,20 @@ export function Alerts({
     <div className="alerts" role="region" aria-label="Alerts">
       {visible.map((a) => (
         <div key={a.id} className={`alert alert-${a.kind}`} role="alert">
-          <Icon name={a.kind === 'possible_human' ? 'user' : 'alert'} size={20} />
-          <div className="alert-text">
-            <strong>{TITLE[a.kind]}</strong>
-            <span>{messageFor(a)}</span>
-          </div>
-          {a.kind === 'loop' && canTakeOver && (
-            <button type="button" className="btn btn-small" onClick={onTakeOver}>
-              Take over
+          <Icon name={a.kind === 'possible_human' ? 'user' : 'alert'} size={22} />
+          <p className="alert-text">
+            <strong>{TITLE[a.kind]}</strong> {messageFor(a)}
+          </p>
+          <div className="alert-actions">
+            {a.kind === 'loop' && canTakeOver && (
+              <button type="button" className="btn btn-ink" onClick={onTakeOver}>
+                Take over
+              </button>
+            )}
+            <button type="button" className="icon-btn" aria-label="Dismiss" onClick={() => onDismiss(a.id)}>
+              <Icon name="x" size={18} />
             </button>
-          )}
-          <button type="button" className="icon-btn" aria-label="Dismiss" onClick={() => onDismiss(a.id)}>
-            <Icon name="x" size={16} />
-          </button>
+          </div>
         </div>
       ))}
     </div>

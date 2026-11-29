@@ -139,7 +139,7 @@ Check: uv run --with pypdf python deck/talk/check.py
 
 <div class="body">
 <div class="shot-row">
-<div class="shot" style="height:387px"><img src="../../docs/screenshots/auth-wall.png" alt="Auth wall screen" style="margin-top:-109px"></div>
+<div class="shot" style="height:387px"><img src="../../docs/screenshots/auth-wall.png" alt="OTP needed screen: automation paused, masked keypad for the user" style="margin-top:-233px"></div>
 <div class="shot-text">
 <p>The keypad goes to you.</p>
 <p class="strong">The OTP never appears in any log.</p>
@@ -156,7 +156,7 @@ Check: uv run --with pypdf python deck/talk/check.py
 
 <div class="body">
 <div class="shot-row">
-<div class="shot" style="height:387px"><img src="../../docs/screenshots/handoff.png" alt="Handoff screen" style="margin-top:-109px"></div>
+<div class="shot" style="height:387px"><img src="../../docs/screenshots/handoff.png" alt="Person on the line screen with the call tape" style="margin-top:-40px"></div>
 <div class="shot-text">
 <p>Human detector score:</p>
 <p class="strong" style="font-size:44px">0.80 → handoff</p>

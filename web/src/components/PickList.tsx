@@ -1,5 +1,4 @@
 import type { Helpline, IntentCandidate } from '../types/contracts';
-import { Icon } from './Icon';
 
 /**
  * Shown when the intent parser was not sure (needs_pick). With candidates: the top 3.
@@ -18,8 +17,8 @@ export function PickList({
 }) {
   if (candidates.length === 0) {
     return (
-      <section className="card pick" aria-label="Choose a helpline">
-        <h2 className="intake-title">I couldn't tell which helpline you need</h2>
+      <section className="wrap pick" aria-label="Choose a helpline">
+        <h2 className="intake-title">I couldn’t tell which helpline you need</h2>
         <p className="intake-sub">Pick one below, or go back and describe the problem in a few words.</p>
         {!helplines ? (
           <p className="form-error" role="alert">
@@ -47,7 +46,6 @@ export function PickList({
                       }
                     >
                       <span className="pick-goal">{g.label}</span>
-                      <Icon name="arrow" size={18} />
                     </button>
                   ))}
                 </div>
@@ -62,7 +60,7 @@ export function PickList({
     );
   }
   return (
-    <section className="card pick" aria-label="Choose a helpline">
+    <section className="wrap pick" aria-label="Choose a helpline">
       <h2 className="intake-title">Which one did you mean?</h2>
       <p className="intake-sub">We were not sure, so we will not guess. Pick the closest match, or go back and rephrase.</p>
       <ul className="pick-list">
@@ -72,7 +70,6 @@ export function PickList({
               <span className="pick-name">{c.display_name}</span>
               <span className="pick-goal">{c.goal_label}</span>
               <span className="pick-conf">{Math.round(c.confidence * 100)}% match</span>
-              <Icon name="arrow" size={20} />
             </button>
           </li>
         ))}

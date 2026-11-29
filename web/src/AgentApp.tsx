@@ -240,160 +240,199 @@ export default function AgentApp() {
     [link],
   );
 
+  const ringingNow = queue.find((q) => q.state === 'ringing') ?? null;
+  const field: { cls: string; word: string; who: string; say: string } = call
+    ? {
+        cls: 'patta',
+        word: 'On a call',
+        who: call.name,
+        say: 'Connected. The caller hears the recorded greeting first, then you.',
+      }
+    : ended
+      ? { cls: 'paper', word: 'Call ended', who: '', say: END_REASONS[ended.reason] ?? `Call ended (${ended.reason}).` }
+      : ringingNow
+        ? {
+            cls: 'haldi',
+            word: 'Ringing',
+            who: ringingNow.display_name,
+            say: `Waiting ${fmtClock(ringingNow.waiting_s)}. Pick up below to answer.`,
+          }
+        : queue.length > 0
+          ? { cls: 'paper', word: 'Caller queued', who: '', say: 'A caller is in the hold queue. It rings here when they reach the desk.' }
+          : { cls: 'paper', word: 'No callers yet', who: '', say: 'A call shows up here when the helpline’s hold queue reaches the agent desk.' };
+
   return (
     <div className="app agent-app">
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark brand-agent" aria-hidden="true">
-            <Icon name="user" size={18} />
-          </span>
-          <h1>Simulated Support Agent (sandbox)</h1>
+        <div className="topbar-in">
+          <div className="brand">
+            <Icon name="user" size={22} />
+            <h1>Simulated support agent (sandbox)</h1>
+          </div>
+          <p className={`link-status link-${link}`} role="status">
+            <Icon name={link === 'open' ? 'check' : 'alert'} size={18} /> {linkLabel}
+          </p>
         </div>
-        <span className={`mode-badge${link === 'open' ? '' : ' quiet'}`} role="status">
-          <span className={`dot ${link}`} aria-hidden="true" /> {linkLabel}
-        </span>
       </header>
 
       <main className="main">
-        <p className="note">
-          <Icon name="info" size={18} />
-          <span>
-            The first thing the caller hears is a recorded greeting; the agent detector must recognise it on its own.
-          </span>
-        </p>
-
-        {!soundOn && (
-          <button type="button" className="sound-banner" onClick={() => unlockAudio()}>
-            <Icon name="volumeOff" size={20} /> Sound is off. Click here (or anywhere) to hear the ring and the caller.
-          </button>
-        )}
-
-        {ended && !call && (
-          <section className="banner banner-end" role="status">
-            <div className="banner-main">
-              <div className="banner-icon">
-                <Icon name="hangup" size={28} />
-              </div>
-              <div>
-                <h2>Ended</h2>
-                <p>{END_REASONS[ended.reason] ?? `Call ended (${ended.reason}).`}</p>
-              </div>
+        <section
+          className={`field field-${field.cls}${ended && !call ? ' banner-end' : ''}`}
+          data-state={call ? 'IN_CALL' : ended ? 'ENDED' : ringingNow ? 'RINGING' : 'IDLE'}
+          aria-label="Desk status"
+        >
+          <div className="wrap field-in agent-field">
+            {field.who && (
+              <p className="field-who">
+                <strong>{field.who}</strong>
+              </p>
+            )}
+            <h2 className="field-word">
+              <span>{field.word}</span>
+            </h2>
+            <div className="field-say">
+              <p>{field.say}</p>
             </div>
-            <button type="button" className="btn btn-light" onClick={() => setEnded(null)}>
-              Back to queue
-            </button>
-          </section>
-        )}
-
-        {!call && (
-          <section className="card" aria-label="Call queue">
-            <header className="card-head">
-              <h2>Call queue</h2>
-              <span className="quiet">{queue.length === 0 ? 'empty' : `${queue.length} waiting`}</span>
-            </header>
-            {refused && (
-              <p className="quiet" role="status">
-                Someone else picked up that call (or it stopped ringing).
-              </p>
-            )}
-            {queue.length === 0 ? (
-              <p className="empty">
-                No callers yet. A call shows up here when the helpline's hold queue reaches the agent desk. Start a request in the
-                user tab.
-              </p>
-            ) : (
-              <ul className="queue">
-                {queue.map((q) => (
-                  <li key={q.call_id} className={`queue-item ${q.state}`}>
-                    <div className="queue-info">
-                      <strong>{q.display_name}</strong>
-                      <span className="quiet">
-                        waiting {fmtClock(q.waiting_s)} · {q.state === 'ringing' ? 'ringing now' : 'in queue, not ringing yet'}
-                      </span>
-                    </div>
-                    <span className={`queue-state ${q.state}`}>{q.state === 'ringing' ? 'Ringing' : 'Queued'}</span>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-lg"
-                      onClick={() => pickUp(q.call_id)}
-                      disabled={q.state !== 'ringing' || pending}
-                    >
-                      <Icon name="phone" size={20} /> Pick up
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-
-        {call && (
-          <>
-            <section className="callbar agent-callbar">
-              <div className="callbar-title">
-                <strong>On a call: {call.name}</strong>
-                <span>Connected. The caller hears the recorded greeting first, then you.</span>
-              </div>
-              <div className="callbar-actions">
-                <button type="button" className="btn btn-danger" onClick={hangUp}>
+            <div className="field-actions">
+              {call && (
+                <button type="button" className="fbtn fbtn-end" onClick={hangUp}>
                   <Icon name="hangup" size={20} /> Hang up
                 </button>
-              </div>
-            </section>
+              )}
+              {ended && !call && (
+                <button type="button" className="fbtn" onClick={() => setEnded(null)}>
+                  Back to queue
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
 
-            <section className="card next-card" aria-label="Scripted lines">
-              <button type="button" className="next-btn" onClick={nextLine} disabled={!next || pending}>
-                <span className="next-label">{next ? `Next line (${next.index + 1} of ${call.script.length})` : 'No more scripted lines'}</span>
-                <span className="next-text">{next ? next.text : 'You can still talk with your microphone.'}</span>
-              </button>
-              <ol className="script">
-                {call.script.map((l) => (
-                  <li key={l.index} className={l.index < call.nextIndex ? 'played' : l.index === call.nextIndex ? 'next' : ''}>
-                    <span className="script-n">{l.index < call.nextIndex ? <Icon name="check" size={14} /> : l.index + 1}</span>
-                    <span>{l.text}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
+        <p className="sr-only" role="status">
+          {ended && !call ? `Call ended. ${field.say}` : ''}
+        </p>
 
-            <section className="card" aria-label="Microphone">
-              <header className="card-head">
-                <h2>Your voice</h2>
-                <span className={`tag${talking ? ' tag-handoff' : ''}`}>{talking ? 'Sending to caller' : 'Not sending'}</span>
+        <div className="wrap agent-body">
+          <p className="note">
+            <Icon name="info" size={20} />
+            <span>The first thing the caller hears is a recorded greeting; the agent detector must recognise it on its own.</span>
+          </p>
+
+          {!soundOn && (
+            <button type="button" className="note note-btn" onClick={() => unlockAudio()}>
+              <Icon name="volumeOff" size={20} />
+              <span>Sound is off. Click here (or anywhere) to hear the ring and the caller.</span>
+            </button>
+          )}
+
+          {!call && (
+            <section className="panel queue-panel" aria-labelledby="queue-h">
+              <header className="panel-head">
+                <h2 id="queue-h">Call queue</h2>
+                <span className="panel-aside">{queue.length === 0 ? 'Empty' : `${queue.length} waiting`}</span>
               </header>
-              <div className="mic-row">
-                <button
-                  type="button"
-                  className={`btn ${micOpen ? 'btn-primary' : 'btn-light'}`}
-                  onClick={() => setMicOpen((o) => !o)}
-                  disabled={micState !== 'ready'}
-                  aria-pressed={micOpen}
-                >
-                  <Icon name={micOpen ? 'mic' : 'micOff'} size={20} /> Mic {micOpen ? 'on' : 'off'}
-                </button>
-                <button
-                  type="button"
-                  className={`btn ptt${ptt ? ' held' : ''}`}
-                  onPointerDown={() => micState === 'ready' && setPtt(true)}
-                  onPointerUp={() => setPtt(false)}
-                  onPointerLeave={() => setPtt(false)}
-                  onKeyDown={(e) => e.preventDefault()}
-                  disabled={micState !== 'ready'}
-                >
-                  Hold to talk (or hold Space)
-                </button>
-                <div className="meter" role="img" aria-label="Microphone level">
-                  <div className="meter-fill" style={{ width: `${Math.round(level * 100)}%` }} />
-                </div>
-              </div>
-              <p className="quiet">
-                {micState === 'starting' && 'Starting microphone...'}
-                {micState === 'error' && micError}
-                {micState === 'ready' && 'Use headphones: your speakers would feed back into the caller tab (push-to-talk helps).'}
-              </p>
+              {refused && (
+                <p className="quiet" role="status">
+                  Someone else picked up that call (or it stopped ringing).
+                </p>
+              )}
+              {queue.length === 0 ? (
+                <p className="empty">No callers yet. Start a request in the user tab.</p>
+              ) : (
+                <ul className="queue">
+                  {queue.map((q) => (
+                    <li key={q.call_id} className={`queue-item ${q.state}`}>
+                      <div className="queue-info">
+                        <strong>{q.display_name}</strong>
+                        <span>
+                          Waiting <span className="num">{fmtClock(q.waiting_s)}</span>.{' '}
+                          {q.state === 'ringing' ? 'Ringing now.' : 'In the queue, not ringing yet.'}
+                        </span>
+                      </div>
+                      <span className={`queue-state ${q.state}`}>{q.state === 'ringing' ? 'Ringing' : 'Queued'}</span>
+                      <button
+                        type="button"
+                        className="btn btn-go btn-xl"
+                        onClick={() => pickUp(q.call_id)}
+                        disabled={q.state !== 'ringing' || pending}
+                      >
+                        <Icon name="phone" size={22} /> Pick up
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
-          </>
-        )}
+          )}
+
+          {call && (
+            <div className="agent-grid">
+              <section className="panel next-card" aria-labelledby="script-h">
+                <header className="panel-head">
+                  <h2 id="script-h">Your script</h2>
+                  <span className="panel-aside">
+                    {Math.min(call.nextIndex, call.script.length)} of {call.script.length} said
+                  </span>
+                </header>
+                <button type="button" className="next-btn" onClick={nextLine} disabled={!next || pending}>
+                  <span className="next-label">
+                    {next ? `Next line (${next.index + 1} of ${call.script.length})` : 'No more scripted lines'}
+                  </span>
+                  <span className="next-text">{next ? next.text : 'You can still talk with your microphone.'}</span>
+                </button>
+                <ol className="script">
+                  {call.script.map((l) => (
+                    <li key={l.index} className={l.index < call.nextIndex ? 'played' : l.index === call.nextIndex ? 'next' : ''}>
+                      <span className="script-n">{l.index < call.nextIndex ? <Icon name="check" size={16} /> : l.index + 1}</span>
+                      <span>{l.text}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              <section className="panel" aria-labelledby="voice-h">
+                <header className="panel-head">
+                  <h2 id="voice-h">Your voice</h2>
+                  <span className={`answer${talking ? ' answer-handoff' : ' answer-none'}`}>
+                    {talking ? 'Sending to caller' : 'Not sending'}
+                  </span>
+                </header>
+                <div className="mic-row">
+                  <button
+                    type="button"
+                    className={`btn btn-lg ${micOpen ? 'btn-primary' : 'btn-light'}`}
+                    onClick={() => setMicOpen((o) => !o)}
+                    disabled={micState !== 'ready'}
+                    aria-pressed={micOpen}
+                  >
+                    <Icon name={micOpen ? 'mic' : 'micOff'} size={22} /> Mic {micOpen ? 'on' : 'off'}
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-lg ptt${ptt ? ' held' : ''}`}
+                    onPointerDown={() => micState === 'ready' && setPtt(true)}
+                    onPointerUp={() => setPtt(false)}
+                    onPointerLeave={() => setPtt(false)}
+                    onKeyDown={(e) => e.preventDefault()}
+                    disabled={micState !== 'ready'}
+                  >
+                    Hold to talk (or hold Space)
+                  </button>
+                  <div className="level">
+                    <div className="meter" role="img" aria-label="Microphone level">
+                      <div className="meter-fill" style={{ width: `${Math.round(level * 100)}%` }} />
+                    </div>
+                  </div>
+                </div>
+                <p className="action-hint">
+                  {micState === 'starting' && 'Starting microphone...'}
+                  {micState === 'error' && micError}
+                  {micState === 'ready' && 'Use headphones: your speakers would feed back into the caller tab (push-to-talk helps).'}
+                </p>
+              </section>
+            </div>
+          )}
+        </div>
       </main>
       <Footer />
     </div>

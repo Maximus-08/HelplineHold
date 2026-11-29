@@ -49,7 +49,7 @@ offline intent parsing (Hindi, Hinglish, English).
 
 **Simulated:** the phone network and the companies (the `ivr-sandbox` service plays three
 IVR trees); the IVR transcripts (the sandbox sends a caption with each prompt, standing in for
-speech-to-text, and the UI badge says "Transcripts: sandbox captions"); the human agent
+speech-to-text, and the top bar says "Sandbox captions"); the human agent
 (scripted, recorded lines). All three companies are fictional; not affiliated with anyone.
 
 Why simulated: real calls to Indian helplines need a domestic telephony account, which

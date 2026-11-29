@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+// the letters printed under a phone dialer's digits; decoration only, never part of the key's name
+const LETTERS: Record<string, string> = { '2': 'ABC', '3': 'DEF', '4': 'GHI', '5': 'JKL', '6': 'MNO', '7': 'PQRS', '8': 'TUV', '9': 'WXYZ', '0': '+' };
 
 interface Props {
   /** Number of digits sent so far. Only a count is ever kept. */
@@ -42,7 +44,11 @@ export function Keypad({ count, onDigit, captureKeyboard = true, compact }: Prop
         {count === 0 ? (
           <span className="keypad-placeholder">Type or tap the code</span>
         ) : (
-          <span className="keypad-dots">{'●'.repeat(dots)}</span>
+          <span className="keypad-dots" aria-hidden="true">
+            {Array.from({ length: dots }, (_, i) => (
+              <i key={i} />
+            ))}
+          </span>
         )}
       </div>
       <div className="keypad-grid">
@@ -65,7 +71,8 @@ export function Keypad({ count, onDigit, captureKeyboard = true, compact }: Prop
             onClick={() => cb.current(k)}
             aria-label={`Key ${k === '*' ? 'star' : k === '#' ? 'hash' : k}`}
           >
-            {k}
+            <span className="key-digit">{k}</span>
+            {!compact && <span className="key-letters">{LETTERS[k] ?? ''}</span>}
           </button>
         ))}
       </div>

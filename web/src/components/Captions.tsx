@@ -8,7 +8,7 @@ export function Captions({ items, source }: { items: CaptionItem[]; source: stri
   const card = useRef<HTMLElement>(null);
   const stick = useRef(true);
 
-  // Keep the newest caption on screen: size the list so the card ends at the bottom of the viewport.
+  // Keep the newest caption on screen: size the list so the panel ends at the bottom of the viewport.
   useLayoutEffect(() => {
     const fit = () => {
       const c = card.current;
@@ -19,7 +19,7 @@ export function Captions({ items, source }: { items: CaptionItem[]; source: stri
         return;
       }
       const top = c.getBoundingClientRect().top + window.scrollY;
-      const avail = window.innerHeight - top - 28 - 78; // card padding + header
+      const avail = window.innerHeight - top - 24 - 64; // panel padding + heading
       const h = Math.max(220, Math.min(560, Math.round(avail)));
       box.style.maxHeight = `${h}px`;
       box.style.minHeight = `${Math.min(h, 220)}px`;
@@ -41,10 +41,10 @@ export function Captions({ items, source }: { items: CaptionItem[]; source: stri
   }, [items.length]);
 
   return (
-    <section className="card captions-card" aria-label="Live captions" ref={card}>
-      <header className="card-head">
-        <h2>Live captions</h2>
-        <span className="quiet">{source}</span>
+    <section className="panel transcript" aria-labelledby="transcript-h" ref={card}>
+      <header className="panel-head">
+        <h2 id="transcript-h">What the helpline said</h2>
+        <span className="panel-aside">{source}</span>
       </header>
       <div
         className="captions"
@@ -55,26 +55,27 @@ export function Captions({ items, source }: { items: CaptionItem[]; source: stri
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
         }}
       >
-        {items.length === 0 && <p className="empty">Captions appear here as the helpline speaks.</p>}
+        {items.length === 0 && <p className="empty">What the helpline says appears here as it speaks.</p>}
         {items.map((c) =>
           c.repeat ? (
-            <div key={c.id} className="caption repeat" data-repeat="true">
-              <p>
-                <span className="spk spk-muted">
-                  <Icon name="repeat" size={12} /> IVR <time>{fmtClock(c.t)}</time>
-                </span>
-                Repeat announcement: skipped, not transcribed
-              </p>
-            </div>
+            <p key={c.id} className="caption caption-repeat" data-repeat="true">
+              <time>{fmtClock(c.t)}</time>
+              <span className="caption-text">
+                <Icon name="repeat" size={16} /> Repeated announcement skipped, not transcribed
+              </span>
+            </p>
           ) : (
-            <div key={c.id} className={`caption ${c.speaker}`}>
-              <p lang={c.lang === 'hi' ? 'hi-Latn' : c.lang}>
-                <span className={`spk spk-${c.speaker}`}>
-                  {c.speaker === 'agent' ? 'Agent' : 'IVR'} <time>{fmtClock(c.t)}</time>
-                </span>
+            <p key={c.id} className={`caption caption-${c.speaker}`}>
+              <time>{fmtClock(c.t)}</time>
+              <span className="caption-text" lang={c.lang === 'hi' ? 'hi-Latn' : c.lang}>
+                {c.speaker === 'agent' && (
+                  <strong className="caption-who">
+                    <Icon name="user" size={15} /> Person
+                  </strong>
+                )}
                 {c.text}
-              </p>
-            </div>
+              </span>
+            </p>
           ),
         )}
       </div>
