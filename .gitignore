@@ -27,3 +27,4 @@ web/dist/
 *.log
 recordings/raw/
 deck/*.pdf.tmp
+deck/talk/png/

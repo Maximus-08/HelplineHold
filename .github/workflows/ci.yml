@@ -7,6 +7,36 @@ on:
   pull_request:
 
 jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: api tests
+        working-directory: api
+        run: |
+          python -m pip install --quiet -r requirements-dev.txt
+          python -m pytest -q
+      - name: sandbox tests
+        working-directory: sandbox
+        env:
+          SIM_SPEED: "10"
+        run: |
+          python -m pip install --quiet -r requirements-dev.txt
+          python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: web typecheck + build
+        working-directory: web
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm run build
+
   compose-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 25
