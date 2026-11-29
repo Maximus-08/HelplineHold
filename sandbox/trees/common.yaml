@@ -1,0 +1,11 @@
+id: common
+voices: {ivr: "hi+f2"}
+clips:
+  invalid_option:
+    lang: hi
+    caption: "Aapne galat vikalp chuna hai. Kripya dobara koshish karein."
+    tts: "आपने गलत विकल्प चुना है। कृपया दोबारा कोशिश करें।"
+  no_input_goodbye:
+    lang: hi
+    caption: "Humein koi input nahi mila. Call samapt ki ja rahi hai. Dhanyavaad."
+    tts: "हमें कोई इनपुट नहीं मिला। कॉल समाप्त की जा रही है। धन्यवाद।"

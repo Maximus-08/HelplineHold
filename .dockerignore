@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.venv
+web/dist
+deck
+recordings
+*.md
+!api/models/README.md

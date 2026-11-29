@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "note": "Round 2 entries are simulated companies served by the ivr-sandbox. Not affiliated with any real organisation. Production entries carry the official contact-page URL and the date a person checked it.",
+  "helplines": [
+    {
+      "id": "airline_refund_demo",
+      "display_name": "SkyWay Airlines (simulated)",
+      "category": "airline",
+      "simulated": true,
+      "numbers": [
+        {"id": "main", "e164": "+9118005550101", "type": "toll_free", "hours": "24x7", "languages": ["hi", "en"],
+         "source_url": "http://ivr-sandbox:8100/directory", "verified_on": "2026-11-29"}
+      ],
+      "aliases": ["airline", "airlines", "flight", "flights", "skyway", "air ticket", "plane", "hawai jahaz", "hawai yatra", "udaan",
+                  "एयरलाइन", "फ्लाइट", "हवाई जहाज़", "हवाई जहाज", "उड़ान", "टिकट"],
+      "goals": [
+        {"id": "refund_status", "label": "Refund for a flight",
+         "synonyms": ["refund", "refund status", "paisa wapas", "paise wapas", "paisa vapas", "money back", "wapsi", "refund kab",
+                      "रिफंड", "पैसा वापस", "पैसे वापस", "वापसी"]},
+        {"id": "cancel_booking", "label": "Cancel a booking",
+         "synonyms": ["cancel", "cancellation", "cancel karna", "radd", "booking cancel", "flight cancel",
+                      "कैंसल", "रद्द", "कैंसलेशन"]},
+        {"id": "talk_to_agent", "label": "Talk to an executive",
+         "synonyms": ["executive", "agent", "customer care", "insaan", "kisi se baat", "baat karni", "human", "representative",
+                      "एग्ज़ीक्यूटिव", "कस्टमर केयर", "बात करनी"]}
+      ],
+      "sandbox_tree": "airline_refund"
+    },
+    {
+      "id": "pf_transfer_demo",
+      "display_name": "Provident Fund helpline (simulated)",
+      "category": "government",
+      "simulated": true,
+      "numbers": [
+        {"id": "main", "e164": "+9118005550202", "type": "toll_free", "hours": "24x7", "languages": ["hi", "en"],
+         "source_url": "http://ivr-sandbox:8100/directory", "verified_on": "2026-11-29"}
+      ],
+      "aliases": ["pf", "p.f.", "provident fund", "epf", "bhavishya nidhi", "uan", "pf account", "pf office",
+                  "पीएफ", "पी एफ", "भविष्य निधि", "प्रोविडेंट फंड"],
+      "goals": [
+        {"id": "pf_transfer", "label": "Transfer PF to a new employer",
+         "synonyms": ["transfer", "pf transfer", "transfer claim", "naukri badli", "job change", "purani company", "new company",
+                      "ट्रांसफर", "ट्रांसफ़र", "नौकरी बदली"]},
+        {"id": "pf_withdrawal", "label": "Withdraw PF",
+         "synonyms": ["withdraw", "withdrawal", "nikasi", "nikalna", "paise nikalne", "claim settle",
+                      "निकासी", "निकालना", "निकालने"]},
+        {"id": "pf_balance", "label": "Check PF balance",
+         "synonyms": ["balance", "kitna paisa", "passbook", "pf balance", "बैलेंस", "पासबुक"]}
+      ],
+      "sandbox_tree": "pf_transfer"
+    },
+    {
+      "id": "credit_card_demo",
+      "display_name": "Apex Bank credit card (simulated)",
+      "category": "bank",
+      "simulated": true,
+      "numbers": [
+        {"id": "main", "e164": "+9118005550303", "type": "toll_free", "hours": "24x7", "languages": ["hi", "en"],
+         "source_url": "http://ivr-sandbox:8100/directory", "verified_on": "2026-11-29"}
+      ],
+      "aliases": ["credit card", "card", "bank", "apex", "apex bank", "kaard",
+                  "क्रेडिट कार्ड", "कार्ड", "बैंक"],
+      "goals": [
+        {"id": "card_dispute", "label": "Dispute a card transaction",
+         "synonyms": ["dispute", "vivad", "shikayat", "complaint", "galat charge", "wrong charge", "fraud", "paise kat gaye",
+                      "transaction", "unknown transaction", "विवाद", "शिकायत", "पैसे कट गए", "गलत चार्ज", "ट्रांज़ैक्शन"]},
+        {"id": "card_block", "label": "Block a lost card",
+         "synonyms": ["block", "lost", "kho gaya", "chori", "stolen", "card block", "ब्लॉक", "खो गया", "चोरी"]},
+        {"id": "card_bill", "label": "Bill and balance",
+         "synonyms": ["bill", "balance", "due", "statement", "payment due", "बिल", "बैलेंस", "स्टेटमेंट"]}
+      ],
+      "sandbox_tree": "credit_card"
+    }
+  ]
+}

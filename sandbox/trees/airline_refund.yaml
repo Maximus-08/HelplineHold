@@ -1,0 +1,85 @@
+id: airline_refund
+display_name: "SkyWay Airlines (simulated)"
+numbers: ["+9118005550101"]
+voices: {ivr: "hi+f2", agent: "hi+f4"}
+start: welcome
+
+clips:
+  welcome:
+    lang: hi
+    caption: "Namaskar, SkyWay Airlines mein aapka swagat hai. Hindi ke liye 1 dabayein. English ke liye 2 dabayein."
+    tts: "नमस्कार, स्काईवे एयरलाइंस में आपका स्वागत है। हिंदी के लिए एक दबाएं। इंग्लिश के लिए दो दबाएं।"
+  main:
+    lang: hi
+    caption: "Nayi booking ke liye 1 dabayein. Booking cancel karne ke liye 2 dabayein. Refund ki jaankari ke liye 3 dabayein. Customer care executive se baat karne ke liye 9 dabayein."
+    tts: "नई बुकिंग के लिए एक दबाएं। बुकिंग कैंसल करने के लिए दो दबाएं। रिफंड की जानकारी के लिए तीन दबाएं। कस्टमर केयर एग्ज़ीक्यूटिव से बात करने के लिए नौ दबाएं।"
+  new_booking_msg:
+    lang: hi
+    caption: "Nayi booking ke liye kripya hamari website ya app ka upyog karein."
+    tts: "नई बुकिंग के लिए कृपया हमारी वेबसाइट या ऐप का उपयोग करें।"
+  cancel_menu:
+    lang: hi
+    caption: "Flight cancel karne ke liye 1 dabayein. Cancellation ke baare mein executive se baat karne ke liye 2 dabayein."
+    tts: "फ्लाइट कैंसल करने के लिए एक दबाएं। कैंसलेशन के बारे में एग्ज़ीक्यूटिव से बात करने के लिए दो दबाएं।"
+  cancel_self_msg:
+    lang: hi
+    caption: "Flight cancel karne ke liye kripya hamari website ya app ka upyog karein."
+    tts: "फ्लाइट कैंसल करने के लिए कृपया हमारी वेबसाइट या ऐप का उपयोग करें।"
+  refund_menu:
+    lang: hi
+    caption: "Refund ki sthiti jaanne ke liye 1 dabayein. Refund ke baare mein executive se baat karne ke liye 2 dabayein. Pichhle menu ke liye star dabayein."
+    tts: "रिफंड की स्थिति जानने के लिए एक दबाएं। रिफंड के बारे में एग्ज़ीक्यूटिव से बात करने के लिए दो दबाएं। पिछले मेन्यू के लिए स्टार दबाएं।"
+  refund_status_msg:
+    lang: hi
+    caption: "Aapka refund process mein hai. Aapko mukhya menu par wapas bheja ja raha hai."
+    tts: "आपका रिफंड प्रोसेस में है। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।"
+  queue_msg:
+    lang: hi
+    caption: "Aapki call humare liye mahatvapurn hai. Kripya line par bane rahein, aapki call agle uplabdh executive ko transfer ki ja rahi hai."
+    tts: "आपकी कॉल हमारे लिए महत्वपूर्ण है। कृपया लाइन पर बने रहें, आपकी कॉल अगले उपलब्ध एग्ज़ीक्यूटिव को ट्रांसफ़र की जा रही है।"
+  hold_busy_hi:
+    lang: hi
+    caption: "Sabhi executives abhi vyast hain. Kripya line par bane rahein."
+    tts: "सभी एग्ज़ीक्यूटिव्स अभी व्यस्त हैं। कृपया लाइन पर बने रहें।"
+  hold_busy_en:
+    lang: en
+    caption: "All our executives are busy right now. Please stay on the line."
+    tts: "All our executives are busy right now. Please stay on the line."
+  agent_greeting:
+    lang: hi
+    caption: "Namaste, SkyWay Airlines se main Priya bol rahi hoon. Main aapki kya madad kar sakti hoon?"
+    tts: "नमस्ते, स्काईवे एयरलाइंस से मैं प्रिया बोल रही हूँ। मैं आपकी क्या मदद कर सकती हूँ?"
+  agent_line_1:
+    lang: hi
+    caption: "Ji, zaroor. Kripya apna PNR number bataiye."
+    tts: "जी, ज़रूर। कृपया अपना पी एन आर नंबर बताइए।"
+  agent_line_2:
+    lang: hi
+    caption: "Dhanyavaad. Aapka refund process ho chuka hai. Paanch se saat din mein paisa aapke account mein aa jayega."
+    tts: "धन्यवाद। आपका रिफंड प्रोसेस हो चुका है। पांच से सात दिन में पैसा आपके अकाउंट में आ जाएगा।"
+  agent_line_3:
+    lang: hi
+    caption: "Kya main aapki aur koi madad kar sakti hoon?"
+    tts: "क्या मैं आपकी और कोई मदद कर सकती हूँ?"
+
+nodes:
+  welcome:   {type: menu, prompt: welcome, options: {"1": main, "2": main}, timeout_s: 6, barge_in: true}
+  main:      {type: menu, prompt: main, options: {"1": new_booking_msg, "2": cancel_menu, "3": refund_menu, "9": queue_msg}, timeout_s: 6, barge_in: false}
+  new_booking_msg: {type: message, prompt: new_booking_msg, next: main}
+  cancel_menu: {type: menu, prompt: cancel_menu, options: {"1": cancel_self_msg, "2": queue_msg}, timeout_s: 6, barge_in: true}
+  cancel_self_msg: {type: message, prompt: cancel_self_msg, next: main}
+  refund_menu: {type: menu, prompt: refund_menu, options: {"1": refund_status_msg, "2": queue_msg, "*": main}, timeout_s: 6, barge_in: true}
+  refund_status_msg: {type: message, prompt: refund_status_msg, next: main}
+  queue_msg: {type: message, prompt: queue_msg, next: hold}
+  hold:      {type: hold}
+
+hold:
+  hold_seconds: 120
+  announce_every_s: 30
+  demo_hold_seconds: 25
+  demo_announce_every_s: 8
+  announcements: [hold_busy_hi, hold_busy_en]
+
+agent:
+  greeting: agent_greeting
+  lines: [agent_line_1, agent_line_2, agent_line_3]

@@ -1,0 +1,51 @@
+# Built-in menu loop: no path reaches a human. Every leaf returns to main.
+# Exercises the loop detector (API-5): fallback at the 2nd visit to `main`, TAKEOVER at the 3rd.
+id: pf_transfer
+display_name: "Provident Fund helpline (simulated)"
+numbers: ["+9118005550202"]
+voices: {ivr: "hi+m3"}
+start: welcome
+
+clips:
+  welcome:
+    lang: hi
+    caption: "Bhavishya Nidhi helpline mein aapka swagat hai. Hindi ke liye 1 dabayein. English ke liye 2 dabayein."
+    tts: "भविष्य निधि हेल्पलाइन में आपका स्वागत है। हिंदी के लिए एक दबाएं। इंग्लिश के लिए दो दबाएं।"
+  main:
+    lang: hi
+    caption: "PF balance jaanne ke liye 1 dabayein. PF transfer ya nikasi ke liye 2 dabayein. KYC update ke liye 3 dabayein. Anya jaankari ke liye 0 dabayein."
+    tts: "पी एफ बैलेंस जानने के लिए एक दबाएं। पी एफ ट्रांसफ़र या निकासी के लिए दो दबाएं। के वाई सी अपडेट के लिए तीन दबाएं। अन्य जानकारी के लिए शून्य दबाएं।"
+  transfer_menu:
+    lang: hi
+    caption: "Transfer claim ki sthiti ke liye 1 dabayein. Naya transfer claim shuru karne ke liye 2 dabayein."
+    tts: "ट्रांसफ़र क्लेम की स्थिति के लिए एक दबाएं। नया ट्रांसफ़र क्लेम शुरू करने के लिए दो दबाएं।"
+  transfer_status_msg:
+    lang: hi
+    caption: "Aapka transfer claim process mein hai. Aapko mukhya menu par wapas bheja ja raha hai."
+    tts: "आपका ट्रांसफ़र क्लेम प्रोसेस में है। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।"
+  new_transfer_msg:
+    lang: hi
+    caption: "Naya transfer claim online portal par darj karein. Aapko mukhya menu par wapas bheja ja raha hai."
+    tts: "नया ट्रांसफ़र क्लेम ऑनलाइन पोर्टल पर दर्ज करें। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।"
+  balance_msg:
+    lang: hi
+    caption: "Balance jaanne ke liye apne registered mobile se missed call dein. Aapko mukhya menu par wapas bheja ja raha hai."
+    tts: "बैलेंस जानने के लिए अपने रजिस्टर्ड मोबाइल से मिस्ड कॉल दें। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।"
+  kyc_msg:
+    lang: hi
+    caption: "KYC update online portal par karein. Aapko mukhya menu par wapas bheja ja raha hai."
+    tts: "के वाई सी अपडेट ऑनलाइन पोर्टल पर करें। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।"
+  other_msg:
+    lang: hi
+    caption: "Anya jaankari ke liye kripya hamari website dekhein. Aapko mukhya menu par wapas bheja ja raha hai."
+    tts: "अन्य जानकारी के लिए कृपया हमारी वेबसाइट देखें। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।"
+
+nodes:
+  welcome:       {type: menu, prompt: welcome, options: {"1": main, "2": main}, timeout_s: 6, barge_in: true}
+  main:          {type: menu, prompt: main, options: {"1": balance_msg, "2": transfer_menu, "3": kyc_msg, "0": other_msg}, timeout_s: 6, barge_in: true}
+  transfer_menu: {type: menu, prompt: transfer_menu, options: {"1": transfer_status_msg, "2": new_transfer_msg}, timeout_s: 6, barge_in: true}
+  transfer_status_msg: {type: message, prompt: transfer_status_msg, next: main}
+  new_transfer_msg:    {type: message, prompt: new_transfer_msg, next: main}
+  balance_msg:   {type: message, prompt: balance_msg, next: main}
+  kyc_msg:       {type: message, prompt: kyc_msg, next: main}
+  other_msg:     {type: message, prompt: other_msg, next: main}

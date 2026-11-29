@@ -1,0 +1,29 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# node
+node_modules/
+web/dist/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# local scratch
+*.log
+recordings/raw/
+deck/*.pdf.tmp

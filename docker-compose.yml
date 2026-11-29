@@ -1,0 +1,54 @@
+# Helpline Hold Agent: Round 2 build.
+# Cold clone -> `docker compose up --build` -> open http://localhost:8080
+# No API keys, no .env, no phone line. Only one host port is exposed.
+name: helpline-hold-agent
+
+services:
+  ivr-sandbox:
+    build: ./sandbox
+    environment:
+      SIM_SPEED: ${SIM_SPEED:-1}
+      DEMO: ${DEMO:-1}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      TELEPHONY_PROVIDER: ${TELEPHONY_PROVIDER:-mock}
+      SANDBOX_WS_URL: ws://ivr-sandbox:8100/ws/call
+      SIM_SPEED: ${SIM_SPEED:-1}
+      DEMO: ${DEMO:-1}
+    depends_on:
+      ivr-sandbox:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 15s
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+      ivr-sandbox:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped

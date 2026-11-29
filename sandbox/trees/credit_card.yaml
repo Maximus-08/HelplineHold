@@ -1,0 +1,91 @@
+# OTP branch (SBX-5): any dispute path asks for an OTP before the agent queue.
+id: credit_card
+display_name: "Apex Bank credit card (simulated)"
+numbers: ["+9118005550303"]
+voices: {ivr: "hi+f3", agent: "hi+m1"}
+start: welcome
+
+clips:
+  welcome:
+    lang: hi
+    caption: "Apex Bank credit card helpline mein aapka swagat hai. Hindi ke liye 1 dabayein. English ke liye 2 dabayein."
+    tts: "एपेक्स बैंक क्रेडिट कार्ड हेल्पलाइन में आपका स्वागत है। हिंदी के लिए एक दबाएं। इंग्लिश के लिए दो दबाएं।"
+  main:
+    lang: hi
+    caption: "Card ka balance aur bill jaanne ke liye 1 dabayein. Card block karne ke liye 2 dabayein. Kisi transaction par vivad ya shikayat ke liye 3 dabayein. Anya sevaon ke liye 9 dabayein."
+    tts: "कार्ड का बैलेंस और बिल जानने के लिए एक दबाएं। कार्ड ब्लॉक करने के लिए दो दबाएं। किसी ट्रांज़ैक्शन पर विवाद या शिकायत के लिए तीन दबाएं। अन्य सेवाओं के लिए नौ दबाएं।"
+  balance_msg:
+    lang: hi
+    caption: "Aapka bill aapke registered email par bhej diya gaya hai. Aapko mukhya menu par wapas bheja ja raha hai."
+    tts: "आपका बिल आपके रजिस्टर्ड ईमेल पर भेज दिया गया है। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।"
+  block_msg:
+    lang: hi
+    caption: "Card block karne ke liye apne registered mobile se BLOCK likh kar SMS karein. Aapko mukhya menu par wapas bheja ja raha hai."
+    tts: "कार्ड ब्लॉक करने के लिए अपने रजिस्टर्ड मोबाइल से ब्लॉक लिख कर एस एम एस करें। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।"
+  otp_prompt:
+    lang: hi
+    caption: "Aapki suraksha ke liye, apne registered mobile number par bheja gaya OTP darj karein."
+    tts: "आपकी सुरक्षा के लिए, अपने रजिस्टर्ड मोबाइल नंबर पर भेजा गया ओ टी पी दर्ज करें।"
+  otp_ok:
+    lang: hi
+    caption: "Dhanyavaad. Aapki pehchaan ho gayi hai."
+    tts: "धन्यवाद। आपकी पहचान हो गई है।"
+  dispute_menu:
+    lang: hi
+    caption: "Naye vivad ke baare mein executive se baat karne ke liye 1 dabayein. Pehle se darj vivad ki sthiti ke liye 2 dabayein."
+    tts: "नए विवाद के बारे में एग्ज़ीक्यूटिव से बात करने के लिए एक दबाएं। पहले से दर्ज विवाद की स्थिति के लिए दो दबाएं।"
+  dispute_status_msg:
+    lang: hi
+    caption: "Aapka vivad jaanch mein hai. Aapko mukhya menu par wapas bheja ja raha hai."
+    tts: "आपका विवाद जांच में है। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।"
+  queue_msg:
+    lang: hi
+    caption: "Aapki call humare liye mahatvapurn hai. Kripya line par bane rahein."
+    tts: "आपकी कॉल हमारे लिए महत्वपूर्ण है। कृपया लाइन पर बने रहें।"
+  hold_busy_hi:
+    lang: hi
+    caption: "Sabhi executives abhi vyast hain. Kripya line par bane rahein."
+    tts: "सभी एग्ज़ीक्यूटिव्स अभी व्यस्त हैं। कृपया लाइन पर बने रहें।"
+  hold_busy_en:
+    lang: en
+    caption: "All our executives are busy right now. Please stay on the line."
+    tts: "All our executives are busy right now. Please stay on the line."
+  agent_greeting:
+    lang: hi
+    caption: "Namaste, Apex Bank se main Rahul bol raha hoon. Main aapki kya madad kar sakta hoon?"
+    tts: "नमस्ते, एपेक्स बैंक से मैं राहुल बोल रहा हूँ। मैं आपकी क्या मदद कर सकता हूँ?"
+  agent_line_1:
+    lang: hi
+    caption: "Ji, main aapka transaction dekh raha hoon. Kripya transaction ki tareekh bataiye."
+    tts: "जी, मैं आपका ट्रांज़ैक्शन देख रहा हूँ। कृपया ट्रांज़ैक्शन की तारीख बताइए।"
+  agent_line_2:
+    lang: hi
+    caption: "Dhanyavaad. Maine vivad darj kar diya hai. Reference number aapko SMS par mil jayega."
+    tts: "धन्यवाद। मैंने विवाद दर्ज कर दिया है। रेफ़रेंस नंबर आपको एस एम एस पर मिल जाएगा।"
+  agent_line_3:
+    lang: hi
+    caption: "Kya main aapki aur koi madad kar sakta hoon?"
+    tts: "क्या मैं आपकी और कोई मदद कर सकता हूँ?"
+
+nodes:
+  welcome:      {type: menu, prompt: welcome, options: {"1": main, "2": main}, timeout_s: 6, barge_in: true}
+  main:         {type: menu, prompt: main, options: {"1": balance_msg, "2": block_msg, "3": otp_verify, "9": otp_verify}, timeout_s: 6, barge_in: false}
+  balance_msg:  {type: message, prompt: balance_msg, next: main}
+  block_msg:    {type: message, prompt: block_msg, next: main}
+  otp_verify:   {type: input, prompt: otp_prompt, digits: 6, sensitive: true, timeout_s: 30, max_repeats: 2, next: otp_ok}
+  otp_ok:       {type: message, prompt: otp_ok, next: dispute_menu}
+  dispute_menu: {type: menu, prompt: dispute_menu, options: {"1": queue_msg, "2": dispute_status_msg}, timeout_s: 6, barge_in: true}
+  dispute_status_msg: {type: message, prompt: dispute_status_msg, next: main}
+  queue_msg:    {type: message, prompt: queue_msg, next: hold}
+  hold:         {type: hold}
+
+hold:
+  hold_seconds: 120
+  announce_every_s: 30
+  demo_hold_seconds: 25
+  demo_announce_every_s: 8
+  announcements: [hold_busy_hi, hold_busy_en]
+
+agent:
+  greeting: agent_greeting
+  lines: [agent_line_1, agent_line_2, agent_line_3]
