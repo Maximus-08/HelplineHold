@@ -1,0 +1,45 @@
+# Replicates the judges' check: fresh clone -> `docker compose up --build` with no .env
+# -> all services healthy -> run the three scenarios end to end.
+name: cold-clone
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  compose-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SIM_SPEED: "4"
+      DEMO: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: No .env in the repo
+        run: test ! -e .env
+
+      - name: Boot (cold, no keys)
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Service status
+        if: always()
+        run: docker compose ps
+
+      - name: Scenarios (airline, pf, card)
+        run: |
+          python3 -m pip install --quiet websockets httpx
+          python3 api/scripts/scenario.py --base http://localhost:8080 --scenario all
+
+      - name: No OTP digits in any container log
+        run: |
+          docker compose logs --no-color > all.log
+          ! grep -E "482913" all.log
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=300
+
+      - name: Down
+        if: always()
+        run: docker compose down -v
