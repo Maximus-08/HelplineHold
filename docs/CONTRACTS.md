@@ -231,3 +231,34 @@ Menu captions follow these patterns, so the option parser (API-3) can read them:
 
 Captions are in Roman-script Hindi (Hinglish) so every judge can read them. The audio
 is generated from a separate Devanagari `tts` field.
+
+## 7. As built (2026-11-29): additions and interpretations
+
+Everything above holds. These details were settled during the build:
+
+- **Time in the sandbox.** Timeouts, hold length and announcement gaps count *call-audio* time
+  (frames sent × 20 ms). Frames go out every 20 ms ÷ SIM_SPEED, so each duration shrinks once in
+  wall time while the api's detectors still see the full length.
+- **Detector constants.** End of prompt = 0.75 s trailing silence (`END_SILENCE_S`); music =
+  5.2 s (`MUSIC_MIN_S`). Both still satisfy SPEC's "≥ 700 ms" and "≥ 5 s".
+- **Repeat filter.** Applied only in HOLD, and only when the caption text also matches the stored
+  entry (digits normalised). In HOLD, captions are held until the 1.5 s fingerprint decision.
+- **Human detector.** A segment with no transcript is capped at 0.3 (a scrap of hold music the VAD
+  calls speech must not raise "possible human").
+- **Chooser says ASK_USER.** The api emits `error` ("Please take over and choose") and goes to
+  TAKEOVER with that reason. There is no separate `alert` kind for it, nor for AUTH_WALL (the
+  `auth_wall` event is the alert).
+- **REST/WS.** `snapshot` also carries `call_id`. Unknown `GET /api/calls/{id}` → 404; unknown
+  WS call → `error` then close code 4404. `dtmf_sent {by:"user"}.count` is per keypad message.
+- **Sandbox call setup.** Unknown tree or number → `stop: busy` with `streamId: null` and no
+  `ringing`. `sequenceNumber` starts at 0, `timestamp` = seq × 20 ms. `start.start` also carries
+  `streamId`.
+- **Chaos.** `drop_at_s` counts from entering HOLD and fires at most once per (tree, seed,
+  drop_at_s) in 10 minutes, so the api's redial gets through. `menu_reorder` is not implemented
+  (pre-rendered prompts speak fixed digits). The api reads optional JSON from `SANDBOX_SCENARIO`
+  and passes it as `dial.scenario`; it strips `drop_at_s` on the redial.
+- **Agent leg.** In DEMO the call rings on `/agent` as soon as it reaches HOLD. A tab that closes
+  mid-call counts as the agent hanging up. If every tab leaves while ringing, auto pickup after
+  `hold_seconds`. A pickup during an announcement cuts it short.
+- **Keypad privacy.** While user keypad tones are sent, the call is marked private so those tones
+  are kept out of Listen-in (the digits are never played back).

@@ -28,7 +28,16 @@ Try the three example requests on the start screen:
 | "Mera PF transfer atka hua hai" | Provident Fund helpline | A menu that loops forever: fallback on the 2nd visit, hands control to you on the 3rd |
 | "Credit card par galat charge laga hai, shikayat karni hai" | Apex Bank credit card | OTP prompt: automation freezes, you type the OTP on a masked keypad, then handoff |
 
-If the `/agent` tab isn't open, the simulated agent picks up by itself after the hold.
+If the `/agent` tab isn't open, the simulated agent picks up by itself after the hold
+(about 95 s for the whole airline call). With the tab open, the call rings there once it
+reaches hold and waits for you to press **Pick up**.
+
+| Navigating the IVR | OTP: automation stops | Human detected, handoff |
+|---|---|---|
+| ![Navigating](docs/screenshots/navigating.png) | ![Auth wall](docs/screenshots/auth-wall.png) | ![Handoff](docs/screenshots/handoff.png) |
+
+Screenshots from the real stack (not mock mode). The handoff screen shows two repeated hold
+announcements skipped without transcription and the greeting recognised as a person (score 0.80).
 
 ## Real vs simulated
 
@@ -93,7 +102,14 @@ docker compose up -d --build --wait
 python3 api/scripts/scenario.py --base http://localhost:8080 --scenario all
 ```
 
-CI (`.github/workflows/ci.yml`) runs exactly this on every push from a fresh checkout with no `.env`.
+CI (`.github/workflows/ci.yml`) runs exactly this on every push from a fresh checkout with no `.env`,
+then greps every container log for the OTP the test typed (it must appear zero times).
+
+Unit tests: `cd api && pytest` (355 tests: guard, lexicons, intent, chooser, detectors on the
+sandbox's real audio, state machine, REST/WS) and `cd sandbox && pytest` (84 tests: trees, DTMF
+decoding, call protocol, agent tab, OTP redaction).
+
+The web app has a replay mode that needs no backend: `/?mock=airline`, `/?mock=card`, `/?mock=pf`.
 
 ## Troubleshooting
 
