@@ -11,8 +11,22 @@ decision: >= 0.7 "handoff", 0.4-0.7 "possible", else "none".
 """
 from __future__ import annotations
 
+import logging
+import re
+
 from dataclasses import dataclass, field
 from typing import Literal
+
+from ..lexicon import detect_greeting, detect_ivr_cue
+from ..textnorm import L, R, normalize
+
+log = logging.getLogger("human")
+
+W_UNMATCHED = 0.3
+W_GREETING = 0.3
+W_AFTER_HOLD = 0.2
+W_QUESTION_SILENCE = 0.2
+IVR_CAP = 0.2
 
 HANDOFF_THRESHOLD = 0.7
 POSSIBLE_THRESHOLD = 0.4
@@ -25,10 +39,62 @@ class HumanScore:
     decision: Literal["none", "possible", "handoff"] = "none"
 
 
+_QUESTION_TAIL = re.compile(
+    r"(?:kya|kaise|kab|kahan|kaun|kyon|kyun|kitna|bataiye|batayein|boliye|kahiye|farmaiye|"
+    r"sakti\s?hoon|sakta\s?hoon|sakte\s?hain|hoon\s?na|hai\s?na|help\s?you|assist\s?you|today|"
+    r"क्या|कैसे|बताइए|बोलिए|कहिए|सकती\s?हूं|सकता\s?हूं|सकती\s?हूँ|सकता\s?हूँ)$")
+_QUESTION_HEAD = re.compile(L + r"(?:kya|how|what|can|may|could|would|is|are|do|क्या)" + R)
+
+
 def is_question_like(text: str | None) -> bool:
-    raise NotImplementedError
+    """Ends with '?' / '؟', or (for STT without punctuation) the last sentence starts with a
+    question word or ends with a typical Hindi/English question tail."""
+    if not text or not text.strip():
+        return False
+    raw = text.strip()
+    if raw.endswith(("?", "؟", "?\"", "?'")):
+        return True
+    last = re.split(r"[.!।]+", raw.rstrip(".!। "))[-1]
+    n = normalize(last)
+    if not n:
+        return False
+    return bool(_QUESTION_TAIL.search(n) or _QUESTION_HEAD.match(n))
+
+
+def _decision(score: float) -> Literal["none", "possible", "handoff"]:
+    if score >= HANDOFF_THRESHOLD - 1e-9:
+        return "handoff"
+    if score >= POSSIBLE_THRESHOLD - 1e-9:
+        return "possible"
+    return "none"
 
 
 def score_human(*, text: str | None, matched_known_fingerprint: bool, preceded_by_hold: bool,
                 question_then_silence: bool) -> HumanScore:
-    raise NotImplementedError
+    score = 0.0
+    reasons: list[str] = []
+    if not matched_known_fingerprint:
+        score += W_UNMATCHED
+        reasons.append(f"new audio, matches no stored prompt (+{W_UNMATCHED})")
+    else:
+        reasons.append("matches a stored prompt/announcement (+0)")
+    g = detect_greeting(text or "")
+    if g.matched:
+        score += W_GREETING
+        reasons.append(f"greeting '{g.phrase}' (+{W_GREETING})")
+    if preceded_by_hold:
+        score += W_AFTER_HOLD
+        reasons.append(f"after hold (+{W_AFTER_HOLD})")
+    if question_then_silence:
+        score += W_QUESTION_SILENCE
+        reasons.append(f"question then silence (+{W_QUESTION_SILENCE})")
+    cue = detect_ivr_cue(text or "")
+    if cue.matched and score > IVR_CAP:
+        score = IVR_CAP
+        reasons.append(f"IVR cue '{cue.phrase}': capped at {IVR_CAP}")
+    elif cue.matched:
+        reasons.append(f"IVR cue '{cue.phrase}'")
+    score = round(min(1.0, score), 3)
+    hs = HumanScore(score, reasons, _decision(score))
+    log.info("human score %.2f decision=%s reasons=%s", hs.score, hs.decision, "; ".join(reasons))
+    return hs

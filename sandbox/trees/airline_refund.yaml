@@ -76,9 +76,11 @@ nodes:
 hold:
   hold_seconds: 120
   announce_every_s: 30
-  demo_hold_seconds: 25
-  demo_announce_every_s: 8
-  announcements: [hold_busy_hi, hold_busy_en]
+  demo_hold_seconds: 40
+  demo_announce_every_s: 6
+  # One clip, repeated, like real IVRs. The repeat filter (API-7) must skip plays 2..n.
+  # hold_busy_en stays defined for a future English path.
+  announcements: [hold_busy_hi]
 
 agent:
   greeting: agent_greeting

@@ -36,12 +36,62 @@ class _DtmfSink(Protocol):
 class GuardedProvider:
     def __init__(self, provider: _DtmfSink, get_state: Callable[[], str],
                  get_prompt_options: Callable[[], set[str]]) -> None:
-        raise NotImplementedError
+        self._provider = provider
+        self._get_state = get_state
+        self._get_prompt_options = get_prompt_options
+        self._sent_this_prompt = 0
+        self.rejected = 0   # count of refused automated sends (for tests / metrics)
+
+    @property
+    def provider(self) -> _DtmfSink:
+        return self._provider
+
+    @property
+    def sent_this_prompt(self) -> int:
+        return self._sent_this_prompt
 
     def on_new_prompt(self) -> None:
         """Reset the per-prompt counter. The session calls this at every new IVR prompt."""
-        raise NotImplementedError
+        self._sent_this_prompt = 0
+
+    def _reject(self, reason: str, n: int, state: str) -> None:
+        self.rejected += 1
+        # Never log the digits themselves: only length, state and the reason.
+        log.warning("dtmf guard rejected automated send: reason=%s len=%d state=%s", reason, n, state)
+        raise DtmfGuardError(reason)
+
+    def check_automation(self, digits: str) -> None:
+        """Raise DtmfGuardError if automation may not send `digits` right now. No side effects
+        on success (the counter moves only when the send actually happens)."""
+        state = str(self._get_state())
+        n = len(digits) if isinstance(digits, str) else 0
+        if not isinstance(digits, str) or not digits:
+            self._reject("empty", n, state)
+        if any(c not in ALLOWED_CHARS for c in digits):
+            self._reject("charset", n, state)
+        if state not in AUTOMATION_STATES:
+            self._reject("state", n, state)
+        if self._sent_this_prompt + n > MAX_AUTOMATED_PER_PROMPT:
+            self._reject("per_prompt_limit", n, state)
+        try:
+            options = {str(o) for o in (self._get_prompt_options() or set())}
+        except Exception:  # noqa: BLE001 - fail closed
+            options = set()
+        if any(c not in options for c in digits):
+            self._reject("not_an_option", n, state)
 
     async def send_dtmf(self, call: Any, digits: str, *,
                         source: Literal["automation", "user"]) -> None:
-        raise NotImplementedError
+        if source == "user":
+            if not isinstance(digits, str) or not digits or any(c not in ALLOWED_CHARS for c in digits):
+                # Charset is the only rule for user input. Log nothing about the content.
+                raise DtmfGuardError("charset")
+            await self._provider.send_dtmf(call, digits)
+            return
+        if source != "automation":
+            self._reject("unknown_source", len(digits) if isinstance(digits, str) else 0,
+                         str(self._get_state()))
+        self.check_automation(digits)
+        # Count before awaiting so two concurrent sends cannot both pass the limit.
+        self._sent_this_prompt += len(digits)
+        await self._provider.send_dtmf(call, digits)

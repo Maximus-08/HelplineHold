@@ -82,7 +82,7 @@ Call states: `DIALING → NAVIGATING → HOLD → AUTH_WALL → HANDOFF`, plus `
 | Variable | Default | Meaning |
 |---|---|---|
 | `WEB_PORT` | `8080` | Host port |
-| `DEMO` | `1` | Short hold (25 s), announcement every 8 s |
+| `DEMO` | `1` | Short hold (40 s), the "all executives are busy" announcement every 6 s of music |
 | `SIM_SPEED` | `1` | Time compression for tests (CI uses 4) |
 | `TELEPHONY_PROVIDER` | `mock` | Only `mock` runs in this build |
 
