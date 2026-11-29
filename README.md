@@ -105,8 +105,8 @@ python3 api/scripts/scenario.py --base http://localhost:8080 --scenario all
 CI (`.github/workflows/ci.yml`) runs exactly this on every push from a fresh checkout with no `.env`,
 then greps every container log for the OTP the test typed (it must appear zero times).
 
-Unit tests: `cd api && pytest` (355 tests: guard, lexicons, intent, chooser, detectors on the
-sandbox's real audio, state machine, REST/WS) and `cd sandbox && pytest` (84 tests: trees, DTMF
+Unit tests: `cd api && pytest` (406 tests: guard, lexicons, intent, chooser, detectors on the
+sandbox's real audio, state machine, REST/WS) and `cd sandbox && pytest` (87 tests: trees, DTMF
 decoding, call protocol, agent tab, OTP redaction).
 
 The web app has a replay mode that needs no backend: `/?mock=airline`, `/?mock=card`, `/?mock=pf`.

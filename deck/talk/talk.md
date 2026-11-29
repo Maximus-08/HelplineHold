@@ -299,7 +299,7 @@ Check: uv run --with pypdf python deck/talk/check.py
 <div class="body">
 <div class="cards c2">
 <div class="card"><div class="num">3 / 3</div><p>end-to-end scenarios pass</p></div>
-<div class="card"><div class="num">355 + 84</div><p>unit tests (api + sandbox)</p></div>
+<div class="card"><div class="num">406 + 87</div><p>unit tests (api + sandbox)</p></div>
 <div class="card"><div class="num">0</div><p>times the OTP shows up in any log</p></div>
 <div class="card"><div class="num">₹0</div><p>to run: <code>docker compose up</code></p></div>
 </div>
@@ -403,7 +403,7 @@ States: INTAKE → CONFIRM → DIALING → NAVIGATING ⇄ HOLD → AUTH_WALL →
 | Measurement | Result |
 |---|---|
 | End-to-end scenarios from a cold clone (airline hold + handoff, PF menu loop, credit-card OTP) | 3 / 3 pass; CI runs them on every push from a fresh checkout with no .env |
-| Unit tests | 355 api tests (guard, lexicons, intent, chooser, detectors on the sandbox's real audio, state machine, REST/WS) + 84 sandbox tests (trees, DTMF decoding, call protocol, agent tab, OTP redaction) |
+| Unit tests | 406 api tests (guard, lexicons, intent, chooser, detectors on the sandbox's real audio, state machine, REST/WS) + 87 sandbox tests (trees, DTMF decoding, call protocol, agent tab, OTP redaction) |
 | OTP in logs | CI greps every container log for the OTP the test typed: it must appear zero times |
 | Human detection, airline run | Greeting scored 0.80 (threshold 0.7): new audio (+0.3), greeting "namaste" (+0.3), after hold (+0.2) → HANDOFF |
 | Repeat filter, same run | 2 repeated hold announcements skipped without transcription; 44 % fewer audio seconds transcribed |

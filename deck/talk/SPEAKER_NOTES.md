@@ -107,7 +107,7 @@ How to use this file:
 
 ## 16 · It runs from a cold clone, for ₹0, and the tests show it
 
-**Video (10 s).** "And it works: three of three end-to-end scenarios pass from a cold clone, 355 plus 84 unit tests, zero OTPs in any log, and it runs on docker compose up."
+**Video (10 s).** "And it works: three of three end-to-end scenarios pass from a cold clone, 406 plus 87 unit tests, zero OTPs in any log, and it runs on docker compose up."
 
 **Live.** Add: prompts are pre-rendered with espeak-ng (the 13.6-second main menu renders in 21 ms), so there's no text-to-speech delay during a call.
 
