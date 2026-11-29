@@ -177,7 +177,7 @@ async def _receive(call: Call) -> None:
                 call.on_media((m.get("media") or {}).get("payload", ""))
             elif ev == "sendDTMF":
                 for d in valid_digits(m.get("digit", "")):
-                    call.on_digit(d, "oob")
+                    call.on_digit(d)
             elif ev == "hangup":
                 log.info("call %s: api hung up", call.id)
                 call.finish("remote_hangup")

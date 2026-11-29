@@ -13,8 +13,9 @@ FastAPI service on `:8100`. Interfaces are pinned in `docs/CONTRACTS.md` §1, §
 
 Env: `SIM_SPEED` (default 1) divides frame pacing, so all IVR timing (timeouts, hold,
 announcement interval, gaps, all measured in call-audio time) shrinks by the same factor in
-wall time. `DEMO=1` uses the trees' `demo_*` hold durations and rings an open `/agent` tab
-as soon as a call enters hold (click-to-pick-up).
+wall time. `DEMO` (default 1, same as the api) uses the trees' `demo_*` hold durations and
+rings an open `/agent` tab as soon as a call enters hold (click-to-pick-up); `DEMO=0` uses
+the full hold lengths.
 
 ## Layout
 
@@ -80,13 +81,17 @@ with constant-sum cross-fades plus a slow pentatonic melody, 16 s seamless loop,
 - Input nodes with `sensitive: true` log only "N digits received (redacted)". Digit values
   are only ever logged for menu choices; never for input nodes, hold or the agent leg.
 - DTMF decoding (`app/dtmf.py`) runs on the inbound sample stream regardless of arrival
-  timing; a > 250 ms wall-clock gap in inbound media resets it. `sendDTMF` also works.
+  timing (a stall mid-tone does not split it). One digit per tone: the same digit re-arms
+  only after the tone's power has dropped by 10 dB for ~40 ms, so speech over a tone cannot
+  double it. `sendDTMF` also works.
 - Agent leg: with an `/agent` tab connected the call rings there (DEMO: as soon as it is in
   hold; otherwise after `hold_seconds`) and waits for Pick up; if no tab is connected (or all
   tabs leave) it auto-picks up after `hold_seconds` and plays the scripted lines 6 s apart.
   After pickup: 1.5 s silence, greeting, then the tab's mic is mixed into the call and each
   `next_line` plays the next scripted line. Inbound api audio is forwarded to the tab.
-  A tab that closes or sends `hangup` ends the call (`stop.reason = hangup`).
+  A tab that closes or sends `hangup` ends the call (`stop.reason = hangup`). A `pickup`
+  the sandbox refuses (another tab got it first, or it stopped ringing) is answered with
+  `pickup_refused`.
 - Chaos: `drop_at_s` = seconds after entering hold (`stop.reason = dropped`). It fires once
   per `(tree, seed, drop_at_s)` per 10 minutes, so the api's redial with the same scenario
   gets through. `menu_reorder` is not implemented (pre-rendered prompts speak fixed digits).

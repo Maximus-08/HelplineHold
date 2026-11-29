@@ -54,6 +54,12 @@ export function Tracker({ session }: { session: CallSession }) {
             </div>
           </div>
 
+          {session.audioSuspended && session.listenOn && (
+            <p className="sound-banner" role="status">
+              <Icon name="volumeOff" size={20} /> Tap anywhere to hear the call.
+            </p>
+          )}
+
           <StateCard view={view} />
 
           <Alerts

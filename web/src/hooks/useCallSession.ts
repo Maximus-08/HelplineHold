@@ -14,6 +14,8 @@ export interface CallSession {
   view: CallView;
   listenOn: boolean;
   toggleListen(): void;
+  /** The shared AudioContext is suspended (e.g. after a reload mid-call): nothing can be heard. */
+  audioSuspended: boolean;
   micStatus: MicStatus;
   micError: string;
   micMuted: boolean;
@@ -146,8 +148,51 @@ export function useCallSession({ callId, connect, demo, simSpeed, onStale }: Opt
     [send],
   );
 
+  // After a reload mid-call the page resumes without a user gesture, so the AudioContext stays
+  // suspended and Listen in shows "on" but is silent. The first pointerdown/keydown anywhere
+  // resumes it; `suspendedTapAt` remembers that this gesture found it suspended.
+  const [audioSuspended, setAudioSuspended] = useState(false);
+  const suspendedTapAt = useRef(-Infinity);
+  useEffect(() => {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    let timer: number | undefined;
+    const sync = () => {
+      window.clearTimeout(timer);
+      if (ctx.state !== 'suspended') setAudioSuspended(false);
+      // a fresh call's Call tap is already resuming it: only hint if it stays suspended
+      else timer = window.setTimeout(() => setAudioSuspended(ctx.state === 'suspended'), 600);
+    };
+    const onGesture = () => {
+      if (ctx.state === 'running') return;
+      suspendedTapAt.current = performance.now();
+      unlockAudio();
+    };
+    const opts = { capture: true } as const;
+    window.addEventListener('pointerdown', onGesture, opts);
+    window.addEventListener('keydown', onGesture, opts);
+    ctx.addEventListener('statechange', sync);
+    sync();
+    return () => {
+      window.removeEventListener('pointerdown', onGesture, opts);
+      window.removeEventListener('keydown', onGesture, opts);
+      ctx.removeEventListener('statechange', sync);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   const toggleListen = useCallback(() => {
+    // Listen in was "on" but silent (suspended context): this tap only makes it audible.
+    // (The capture-phase gesture handler above has already started resuming by now, so also
+    // check whether this click's own pointerdown/keydown found the context suspended.)
+    const tapWasSilent = performance.now() - suspendedTapAt.current < 1000;
+    suspendedTapAt.current = -Infinity;
+    const silentOn = listenRef.current && (getAudioContext()?.state === 'suspended' || tapWasSilent);
     unlockAudio(); // user gesture
+    if (silentOn) {
+      playerRef.current?.reset();
+      return;
+    }
     applyListen(!listenRef.current);
   }, [applyListen]);
 
@@ -271,6 +316,7 @@ export function useCallSession({ callId, connect, demo, simSpeed, onStale }: Opt
       view,
       listenOn,
       toggleListen,
+      audioSuspended,
       micStatus,
       micError,
       micMuted,
@@ -288,6 +334,7 @@ export function useCallSession({ callId, connect, demo, simSpeed, onStale }: Opt
       view,
       listenOn,
       toggleListen,
+      audioSuspended,
       micStatus,
       micError,
       micMuted,

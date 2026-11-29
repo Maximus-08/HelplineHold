@@ -42,7 +42,7 @@ function getCtor(): SRConstructor | null {
 export type VoiceStatus = 'idle' | 'starting' | 'listening';
 
 export interface VoiceInput {
-  /** false once we know voice is not usable (no recognizer, no onstart in 3 s, blocked). */
+  /** false once we know voice is not usable (no recognizer, blocked, no network, no onstart in 8 s). */
   available: boolean;
   /** Why it is unavailable, to show instead of the mic button. */
   unavailableMessage: string;
@@ -53,12 +53,15 @@ export interface VoiceInput {
   stop(): void;
 }
 
-const START_TIMEOUT_MS = 3000;
+// Long enough for the user to answer Chrome's mic permission prompt (onstart waits for it).
+const START_TIMEOUT_MS = 8000;
 const CHROME_MSG = 'Voice input works in Chrome, please type';
 
 /**
  * WEB-1: Web Speech API, hi-IN, interim results written straight into the (editable) text box.
- * No recognizer, or no `onstart` within 3 s -> available=false. Never writes to the console.
+ * Voice is declared unavailable only when there is no recognizer, `onerror` says not-allowed /
+ * service-not-allowed / network (or language-not-supported), or `onstart` has not fired within
+ * 8 s (a permission prompt may be open until then). Never writes to the console.
  */
 export function useSpeechRecognition(opts: {
   getText(): string;

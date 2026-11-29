@@ -29,19 +29,6 @@ export interface MockOptions {
   auto: boolean;
 }
 
-export interface MockStats {
-  micFrames: number;
-  micBytes: number;
-  keypadMessages: number;
-  commands: string[];
-}
-
-declare global {
-  interface Window {
-    __mock?: MockStats;
-  }
-}
-
 class Abort extends Error {}
 
 const SCENARIO_BY_HELPLINE: Record<string, ScenarioName> = {
@@ -86,14 +73,12 @@ class MockCallConnection implements CallConnection {
   private state: ServerState | null = 'DIALING';
   private history: ServerEvent[] = [];
   private authWaiter: (() => void) | null = null;
-  private userDigits = 0;
   private listen = false;
   private synth = new MockSynth();
   private audioTimer: number | undefined;
   private audioLast = 0;
   private audioOwed = 0;
   private facts: Ctx['facts'] = { holdStart: null, holdEnd: null, holdWait: 0, menuSteps: 0, repeatsSkipped: 0 };
-  private stats: MockStats;
 
   constructor(
     private h: ConnectionHandlers,
@@ -101,7 +86,6 @@ class MockCallConnection implements CallConnection {
     private scenario: ScenarioName,
   ) {
     this.ff = opts.at;
-    this.stats = window.__mock ?? (window.__mock = { micFrames: 0, micBytes: 0, keypadMessages: 0, commands: [] });
     // open asynchronously, like a socket
     this.later(() => {
       this.h.onOpen();
@@ -253,7 +237,6 @@ class MockCallConnection implements CallConnection {
   // ---- CallConnection ------------------------------------------------------------------------
   sendCommand(cmd: ClientCommand): boolean {
     if (this.closed) return false;
-    this.stats.commands.push(cmd.type);
     switch (cmd.type) {
       case 'listen':
         this.listen = cmd.on;
@@ -261,15 +244,10 @@ class MockCallConnection implements CallConnection {
         else this.stopAudio();
         break;
       case 'keypad':
-        // Digits go nowhere in the replay: only the count is acknowledged.
-        this.stats.keypadMessages += 1;
+        // Digits go nowhere in the replay: only the count is acknowledged, per message (like the api).
         if (this.state === 'AUTH_WALL' || this.state === 'TAKEOVER' || this.state === 'HANDOFF') {
-          this.userDigits += 1;
-          this.later(
-            () =>
-              this.emit({ type: 'dtmf_sent', by: 'user', redacted: true, count: this.userDigits }),
-            20,
-          );
+          const count = cmd.digits.length;
+          this.later(() => this.emit({ type: 'dtmf_sent', by: 'user', redacted: true, count }), 20);
         }
         break;
       case 'auth_done':
@@ -312,9 +290,8 @@ class MockCallConnection implements CallConnection {
     this.rejecters.clear();
   }
 
-  sendAudio(buf: ArrayBuffer): void {
-    this.stats.micFrames += buf.byteLength / 320;
-    this.stats.micBytes += buf.byteLength;
+  sendAudio(): void {
+    /* the replay does not use the user's mic */
   }
 
   close(): void {

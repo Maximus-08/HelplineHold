@@ -39,7 +39,6 @@ log = logging.getLogger("sandbox.call")
 
 FRAME_S = FRAME_SAMPLES / SAMPLE_RATE
 MAX_CALL_AUDIO_S = 30 * 60
-INBOUND_GAP_RESET_S = 0.25     # wall-clock gap in inbound media that resets the DTMF decoder
 MIC_BUFFER_MAX = SAMPLE_RATE * 1  # keep at most 1 s of agent mic audio (latency bound)
 DROP_ONCE_WINDOW_S = 600
 _recent_drops: dict[tuple, float] = {}
@@ -54,7 +53,7 @@ def env_speed() -> float:
 
 
 def env_demo() -> bool:
-    return os.environ.get("DEMO", "0").strip().lower() in ("1", "true", "yes", "on")
+    return os.environ.get("DEMO", "1").strip().lower() in ("1", "true", "yes", "on")
 
 
 class CallEnded(Exception):
@@ -114,7 +113,6 @@ class Call:
         self._digits: asyncio.Queue[str] = asyncio.Queue()
         self._digit_mode = "ignore"   # ignore | strict | accept | input
         self._detector = DTMFDetector()
-        self._last_inbound = 0.0
 
         self._mic: deque[np.ndarray] = deque()
         self._mic_len = 0
@@ -220,7 +218,7 @@ class Call:
             self._digits.get_nowait()
 
     # ------------------------------------------------------------------ inbound
-    def on_digit(self, d: str, source: str) -> None:
+    def on_digit(self, d: str) -> None:
         mode = self._digit_mode
         if mode == "strict":
             self.barge_in_violations += 1
@@ -237,12 +235,9 @@ class Call:
             pcm = ulaw_decode(base64.b64decode(payload_b64))
         except (ValueError, TypeError):
             return
-        now = time.monotonic()
-        if self._last_inbound and now - self._last_inbound > INBOUND_GAP_RESET_S:
-            self._detector.reset()
-        self._last_inbound = now
+        # The decoder works on the sample stream: arrival stalls do not reset it.
         for d in self._detector.feed(pcm):
-            self.on_digit(d, "inband")
+            self.on_digit(d)
         if self.agent_tab is not None and self.state == "agent":
             self.agent_tab.send_bytes(array_to_pcm16_bytes(pcm))
 

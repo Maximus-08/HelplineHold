@@ -134,6 +134,7 @@ class AgentHub:
             call = self.hold_calls.get(str(m.get("call_id")))
             if tab.call is not None or call is None or not call.ringing or call.agent_tab is not None:
                 log.info("tab %d: pickup refused for %s", tab.id, m.get("call_id"))
+                tab.send_json({"type": "pickup_refused", "call_id": str(m.get("call_id"))})
                 return
             tab.call = call
             call.agent_pickup(tab)

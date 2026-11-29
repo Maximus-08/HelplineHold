@@ -34,15 +34,11 @@ const STT_INR_PER_MIN = 0.49;
 class Meter {
   billed = 0;
   naive = 0;
-  tokensIn = 0;
-  tokensOut = 0;
   constructor(private c: Ctx) {}
   /** a clip that is transcribed (billed and naive) */
   speech(seconds: number): void {
     this.billed += seconds;
     this.naive += seconds;
-    this.tokensIn += Math.round(seconds * 11);
-    this.tokensOut += Math.round(seconds * 2);
   }
   /** hold music, silence, or a repeat that we skipped: only the naive pipeline would pay */
   skipped(seconds: number): void {
@@ -53,8 +49,8 @@ class Meter {
       type: 'cost_update',
       stt_seconds: Math.round(this.billed * 10) / 10,
       naive_stt_seconds: Math.round(this.naive * 10) / 10,
-      llm_tokens_in: this.tokensIn,
-      llm_tokens_out: this.tokensOut,
+      llm_tokens_in: 0, // the real api is rules-only: no LLM
+      llm_tokens_out: 0,
       telephony_minutes: Math.round((this.c.clock / 60) * 100) / 100,
       inr_estimate: Math.round((this.billed / 60) * STT_INR_PER_MIN * 100) / 100,
       naive_inr_estimate: Math.round((this.naive / 60) * STT_INR_PER_MIN * 100) / 100,

@@ -3,6 +3,7 @@ import base64
 import json
 import logging
 import re
+import time
 
 import numpy as np
 import pytest
@@ -254,7 +255,7 @@ def test_otp_input_redacted(client, caplog):
 
 
 def test_agent_tab_pickup_relay_and_lines(client):
-    with client.websocket_connect("/ws/agent") as tab:
+    with client.websocket_connect("/ws/agent") as tab, client.websocket_connect("/ws/agent") as tab2:
         q = tab.receive_json()
         assert q == {"type": "queue", "calls": []}
         d = dial(client, "airline_refund")
@@ -275,6 +276,13 @@ def test_agent_tab_pickup_relay_and_lines(client):
         while (m := tab.receive_json())["type"] != "connected":
             pass
         assert m["call_id"] == call_id and m["next_index"] == 0
+        # A second tab that clicks Pick up too late is told so (it must not wait forever).
+        tab2.send_json({"type": "pickup", "call_id": call_id})
+        for _ in range(20):  # queue broadcasts may come first (1 per s at most, plus changes)
+            m2 = tab2.receive_json()
+            if m2["type"] != "queue":
+                break
+        assert m2 == {"type": "pickup_refused", "call_id": call_id}
         assert m["script"][0] == {"index": 0, "text": cap("airline_refund", "agent_line_1")}
         d.caption(cap("airline_refund", "agent_greeting"))
         d.wait_prompt_end(0.3)
@@ -341,4 +349,32 @@ def test_digit_in_gap_before_prompt_is_ignored(client):
     d.wait_prompt_end(0.3)          # inside the >= 1 s gap before dispute_menu
     d.press("1")
     d.caption(cap("credit_card", "dispute_menu"))
+    hangup(d)
+
+
+def test_stall_mid_tone_counts_one_digit(client):
+    """A >= 250 ms arrival stall in the middle of a tone must not split it into two digits."""
+    d = dial(client, "credit_card")
+    for digit in "13":
+        d.caption()
+        d.wait_prompt_end()
+        d.press(digit)
+    d.caption(cap("credit_card", "otp_prompt"))
+    d.wait_prompt_end()
+    d.press("48")
+    fr = tone_frames("9")
+    send = lambda f: d.ws.send_text(json.dumps({"event": "media", "streamId": d.stream_id, "media": {
+        "payload": base64.b64encode(ulaw_encode(f)).decode()}}))
+    for f in fr[:3]:
+        send(f)
+    time.sleep(0.3)
+    for f in fr[3:]:
+        send(f)
+    d.press("13")  # 5 keys so far, 6 wanted: the OTP must not be accepted yet
+    n0 = len(d.captions)
+    for _ in range(600):  # 12 s of call audio (incl. frames queued meanwhile), inside the 30 s timeout
+        d.recv()
+    assert len(d.captions) == n0, d.captions[n0:]
+    d.press("7")
+    d.caption(cap("credit_card", "otp_ok"))
     hangup(d)

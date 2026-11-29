@@ -51,6 +51,17 @@ export function Keypad({ count, onDigit, captureKeyboard = true, compact }: Prop
             key={k}
             type="button"
             className="key"
+            // Keys never take focus, so a later Enter/Space cannot "click" the last key again
+            // (the physical-keyboard handler above already sends typed digits once). Focus also
+            // leaves any other button (e.g. the Keypad toggle), so Enter does nothing at all.
+            tabIndex={-1}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              (document.activeElement as HTMLElement | null)?.blur?.();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
+            }}
             onClick={() => cb.current(k)}
             aria-label={`Key ${k === '*' ? 'star' : k === '#' ? 'hash' : k}`}
           >

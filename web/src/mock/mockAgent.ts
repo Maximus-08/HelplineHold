@@ -62,7 +62,9 @@ export const mockAgentConnect: AgentConnectFn = (h) => {
   const conn: AgentConnection = {
     send(m: AgentClientMessage) {
       if (closed) return false;
-      if (m.type === 'pickup' && queueState === 'ringing' && !inCall) {
+      if (m.type === 'pickup' && (queueState !== 'ringing' || inCall)) {
+        h.onMessage({ type: 'pickup_refused', call_id: m.call_id });
+      } else if (m.type === 'pickup') {
         inCall = true;
         nextIndex = 0;
         pushQueue();
@@ -76,7 +78,7 @@ export const mockAgentConnect: AgentConnectFn = (h) => {
         inCall = false;
         queueState = null;
         if (audioTimer !== undefined) window.clearInterval(audioTimer);
-        h.onMessage({ type: 'ended', call_id: callId, reason: 'agent_hangup' });
+        h.onMessage({ type: 'ended', call_id: callId, reason: 'hangup' });
         pushQueue();
       }
       return true;

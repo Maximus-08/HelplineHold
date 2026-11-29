@@ -1,4 +1,7 @@
-/** Browser Notification helpers (WEB-4). Permission is requested on the first intake interaction. */
+/**
+ * Browser Notification helpers (WEB-4). Permission is requested on Find helpline / Call, never in
+ * the same gesture as the mic tap (a permission prompt there makes speech recognition fail).
+ */
 
 let asked = false;
 

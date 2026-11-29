@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getApi } from './api';
 import { ApiError } from './api/rest';
 import { unlockAudio } from './audio/context';
+import { requestNotificationPermission } from './audio/notify';
 import { ConfirmCard } from './components/ConfirmCard';
 import { Footer, Header } from './components/Header';
 import { Intake } from './components/Intake';
@@ -131,6 +132,7 @@ export default function UserApp() {
   const submit = useCallback(async () => {
     const t = text.trim();
     if (!t) return;
+    requestNotificationPermission(); // for the OTP alert; never in the mic tap's gesture
     setBusy(true);
     setError('');
     setNotice('');
@@ -162,6 +164,7 @@ export default function UserApp() {
       return;
     }
     unlockAudio(); // the Call tap is the user gesture that lets the chime and Listen in play
+    requestNotificationPermission(); // no-op if already asked on Find helpline
     setBusy(true);
     setError('');
     try {

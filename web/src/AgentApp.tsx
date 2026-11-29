@@ -19,12 +19,16 @@ interface ActiveCall {
   nextIndex: number;
 }
 
+// The sandbox sends `remote_hangup` (the api / caller side hung up) or `hangup` (this tab's Hang up;
+// also the rare 30 min call cap). `disconnected` is local: this tab's socket dropped, which the
+// sandbox treats as the agent hanging up.
 const END_REASONS: Record<string, string> = {
   remote_hangup: 'The caller hung up.',
-  hangup: 'The call ended.',
-  agent_hangup: 'You hung up.',
-  dropped: 'The call dropped.',
+  hangup: 'You hung up.',
+  disconnected: 'Connection lost; the call ended.',
 };
+
+const PICKUP_TIMEOUT_MS = 2000;
 
 export default function AgentApp() {
   const api = getApi();
@@ -35,6 +39,8 @@ export default function AgentApp() {
   const [ended, setEnded] = useState<{ reason: string } | null>(null);
   const [soundOn, setSoundOn] = useState(() => getAudioContext()?.state === 'running');
   const [pending, setPending] = useState(false);
+  const [refused, setRefused] = useState(false);
+  const pickupRef = useRef<{ id: string; timer: number } | null>(null); // pickup sent, no answer yet
 
   const playerRef = useRef<PcmPlayer | null>(null);
   const callRef = useRef<ActiveCall | null>(null);
@@ -52,18 +58,42 @@ export default function AgentApp() {
 
   // ---- connection ----------------------------------------------------------------------------
   useEffect(() => {
+    const clearPickup = () => {
+      if (pickupRef.current) window.clearTimeout(pickupRef.current.timer);
+      pickupRef.current = null;
+      setPending(false);
+    };
     const conn = api.agentConnect({
       onOpen: () => setLink('open'),
-      onClose: () => setLink('connecting'),
+      onClose: () => {
+        setLink('connecting');
+        clearPickup();
+        setQueue([]); // the sandbox sends a fresh queue on reconnect
+        // The sandbox ends a call whose agent tab drops: never leave a dead call on screen.
+        if (callRef.current) {
+          setCall(null);
+          setEnded({ reason: 'disconnected' });
+        }
+      },
       onAudio: (buf) => playerRef.current?.push(buf),
       onMessage: (m) => {
         switch (m.type) {
-          case 'queue':
+          case 'queue': {
             for (const c of m.calls) queueNames.current.set(c.call_id, c.display_name);
             setQueue(m.calls);
+            const p = pickupRef.current;
+            if (p && !m.calls.some((c) => c.call_id === p.id && c.state === 'ringing')) clearPickup();
+            break;
+          }
+          case 'pickup_refused':
+            if (!pickupRef.current || pickupRef.current.id === m.call_id) {
+              clearPickup();
+              setRefused(true);
+            }
             break;
           case 'connected':
-            setPending(false);
+            clearPickup();
+            setRefused(false);
             setEnded(null);
             setCall({
               callId: m.call_id,
@@ -88,6 +118,8 @@ export default function AgentApp() {
     return () => {
       conn.close();
       connRef.current = null;
+      if (pickupRef.current) window.clearTimeout(pickupRef.current.timer);
+      pickupRef.current = null;
     };
   }, [api]);
 
@@ -178,8 +210,18 @@ export default function AgentApp() {
   // ---- actions -------------------------------------------------------------------------------
   const pickUp = useCallback((id: string) => {
     unlockAudio(); // user gesture: the caller's audio and the ring need the context running
+    setRefused(false);
+    if (!connRef.current?.send({ type: 'pickup', call_id: id })) return;
+    if (pickupRef.current) window.clearTimeout(pickupRef.current.timer);
+    // No answer at all (lost message, old sandbox): give the button back after a moment.
+    const timer = window.setTimeout(() => {
+      if (pickupRef.current?.timer === timer) {
+        pickupRef.current = null;
+        setPending(false);
+      }
+    }, PICKUP_TIMEOUT_MS);
+    pickupRef.current = { id, timer };
     setPending(true);
-    if (!connRef.current?.send({ type: 'pickup', call_id: id })) setPending(false);
   }, []);
 
   const nextLine = useCallback(() => {
@@ -249,6 +291,11 @@ export default function AgentApp() {
               <h2>Call queue</h2>
               <span className="quiet">{queue.length === 0 ? 'empty' : `${queue.length} waiting`}</span>
             </header>
+            {refused && (
+              <p className="quiet" role="status">
+                Someone else picked up that call (or it stopped ringing).
+              </p>
+            )}
             {queue.length === 0 ? (
               <p className="empty">
                 No callers yet. A call shows up here when the helpline's hold queue reaches the agent desk. Start a request in the

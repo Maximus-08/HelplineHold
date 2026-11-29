@@ -64,3 +64,19 @@ def test_filter_redacts_even_if_someone_logs_digits():
         logging.getLogger().setLevel(old)
     # ordinary short numbers and times survive
     assert scrub("state NAVIGATING t=12.34 digit 3") == "state NAVIGATING t=12.34 digit 3"
+
+
+def test_call_id_uuid_survives_but_bare_code_is_redacted():
+    call_id = "48291374-5b2c-4d1e-9f00-123456789abc"  # 8 and 9 digit runs inside the UUID
+    buf, h, old = _capture()
+    try:
+        log = logging.getLogger("careless")
+        log.info("call %s: user typed 482913", call_id, extra={"call_id": call_id})
+        log.info(f"session {call_id} ended", extra={"call_id": call_id, "note": f"id {call_id}"})
+        out = buf.getvalue()
+        assert out.count(call_id) == 5, out
+        assert "typed 482913" not in out and "user typed [redacted]" in out
+    finally:
+        logging.getLogger().removeHandler(h)
+        logging.getLogger().setLevel(old)
+    assert scrub(f"{call_id} 482913") == f"{call_id} [redacted]"

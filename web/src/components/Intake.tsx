@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
-import { requestNotificationPermission } from '../audio/notify';
 import { Icon } from './Icon';
 
 export const EXAMPLES = [
@@ -32,13 +31,9 @@ export function Intake({ text, onText, onSubmit, busy, error, notice }: Props) {
   const canSubmit = text.trim().length > 0 && !busy;
 
   return (
-    <section
-      className="card intake"
-      aria-label="Tell us what you need"
-      // First interaction asks for notification permission (needed for the OTP alert).
-      onPointerDownCapture={requestNotificationPermission}
-      onKeyDownCapture={requestNotificationPermission}
-    >
+    // No permission prompt here: a notification prompt in the same gesture as the mic tap would
+    // block speech recognition. UserApp asks on Find helpline / Call instead.
+    <section className="card intake" aria-label="Tell us what you need">
       <h2 className="intake-title">What do you need help with?</h2>
       <p className="intake-sub">
         Say it in Hindi or English, or type it. We find the verified helpline, press through the menus and wait on hold. You join

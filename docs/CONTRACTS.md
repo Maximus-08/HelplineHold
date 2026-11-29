@@ -199,6 +199,7 @@ WebSocket `/sandbox/ws/agent` (nginx strips `/sandbox`, so the sandbox serves `/
 {"type": "connected", "call_id": "...", "script": [{"index":0,"text":"Ji, kripya apna PNR number bataiye."}], "next_index": 0}
 {"type": "line_played", "index": 0, "next_index": 1}
 {"type": "ended", "call_id": "...", "reason": "remote_hangup"}
+{"type": "pickup_refused", "call_id": "..."}   // only to a tab whose pickup lost (taken, not ringing)
 ```
 
 `state` is `queued` (in hold, not yet ringing) or `ringing` (pickup available).

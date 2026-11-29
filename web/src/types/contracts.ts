@@ -6,9 +6,6 @@
 // ---- Section 1: audio constants -------------------------------------------------------------
 export const SAMPLE_RATE = 8000;
 export const FRAME_SAMPLES = 160;
-export const FRAME_MS = 20;
-/** Binary frames are PCM16 little-endian, any multiple of this many bytes. */
-export const FRAME_BYTES = FRAME_SAMPLES * 2;
 
 // ---- Section 3: REST ------------------------------------------------------------------------
 
@@ -45,10 +42,6 @@ export interface Helpline {
   simulated: boolean;
   goals: HelplineGoal[];
   numbers: HelplineNumber[];
-}
-
-export interface IntentRequest {
-  text: string;
 }
 
 export interface IntentCandidate {
@@ -249,7 +242,8 @@ export type AgentServerMessage =
   | { type: 'queue'; calls: AgentQueueEntry[] }
   | { type: 'connected'; call_id: string; script: AgentScriptLine[]; next_index: number }
   | { type: 'line_played'; index: number; next_index: number }
-  | { type: 'ended'; call_id: string; reason: string };
+  | { type: 'ended'; call_id: string; reason: string }
+  | { type: 'pickup_refused'; call_id: string }; // this tab's pickup lost (taken by another tab, or no longer ringing)
 
 export type AgentClientMessage =
   | { type: 'pickup'; call_id: string }

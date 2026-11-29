@@ -7,18 +7,29 @@ evaluated at the *exact* frequencies; `goertzel_power` computes it as one matrix
 which gives the same number as the Goertzel recurrence (`goertzel_recurrence`, kept as the
 reference and checked in the tests) but runs as a single numpy op.
 
-A window holds a digit only if all of these hold:
+A window holds a digit under the *strict* test only if all of these hold:
 - window energy above a floor (about -40 dBFS);
 - one row and one column tone stand out: each >= 8 dB above the rest of its group;
 - twist (row/col power ratio) within +-8 dB;
 - the two tones carry >= 70 % of the window energy (speech and music spread their energy);
 - 2nd harmonics are weak (speech is harmonic, DTMF is not); a harmonic bin that sits within
   100 Hz of the partner tone is skipped (it would only measure that tone's leakage).
+The *relaxed* test is the same with a 4 dB margin and 45 % of the energy: it lets loud
+speech sit on top of a tone, and never confirms a digit on a single window.
 
-Duration: a digit is emitted after it is present in 2 consecutive windows, i.e. the tone
-covered >= 285 samples (35.6 ms) at full power; 23 ms bursts never qualify; 40 ms tones do.
-Debounce: one digit per tone; the same digit re-arms only after 2 consecutive windows
-without it. `reset()` on stream discontinuities.
+Duration: a digit is emitted when consecutive windows hold it in one of these patterns:
+two strict windows (the tone covered >= 285 samples, 35.6 ms, at full power; 40 ms tones
+pass); a strict and a relaxed window whose bin powers agree within 1.5 dB; or three relaxed
+windows whose bin powers stay within 2.5 dB (speech over the whole tone). A burst shorter than the window
+loses power in the edge windows, so 23 ms bursts do not qualify.
+
+Debounce: one digit per tone. After a digit is emitted the same digit re-arms only once the
+tone has genuinely stopped: REARM (3) consecutive windows in which *both* the emitted row
+and column bin powers sit >= 10 dB below their level during the tone (a 40 ms gap is enough;
+the api leaves 100 ms). A window that merely fails classification (speech over the tone)
+does not re-arm, so speech cannot split one tone into two digits. A *different* digit needs
+no re-arm. The decoder keeps no wall-clock state: a stall in arrival continues the same
+sample stream.
 
 Never logs digits: callers decide what is sensitive.
 """
@@ -34,6 +45,7 @@ KEYS = ("123", "456", "789", "*0#")
 DTMF_FREQS: dict[str, tuple[int, int]] = {
     KEYS[r][c]: (ROWS[r], COLS[c]) for r in range(4) for c in range(3)
 }
+_BINS: dict[str, tuple[int, int]] = {KEYS[r][c]: (r, c) for r in range(4) for c in range(3)}
 
 N = 205
 HOP = 80
@@ -41,9 +53,14 @@ MIN_RMS = 32768 * 10 ** (-40 / 20)
 PEAK_MARGIN = 10 ** (8 / 10)
 MAX_TWIST = 10 ** (8 / 10)
 MIN_TONE_FRACTION = 0.70
+RELAXED_MARGIN = 10 ** (4 / 10)       # relaxed test, see the module docstring
+RELAXED_FRACTION = 0.45
+PAIR_RATIO = 10 ** (-1.5 / 10)        # strict + relaxed pair: each bin within 1.5 dB
+SUSTAIN_RATIO = 10 ** (-2.5 / 10)     # RUN_N relaxed windows: each bin within 2.5 dB
+RUN_N = 3                             # relaxed windows in a row that confirm on their own
 MAX_HARMONIC_RATIO = 10 ** (-15 / 10)
-CONFIRM = 2
-REARM = 2
+REARM = 3                    # consecutive "tone gone" windows before the decoder re-arms
+REARM_DROP = 10 ** (-10 / 10)  # "gone" = both emitted bins >= 10 dB below the tone's level
 
 _FREQS = np.array(ROWS + COLS + tuple(2 * f for f in ROWS) + tuple(2 * f for f in COLS),
                   dtype=np.float64)
@@ -67,30 +84,32 @@ def goertzel_recurrence(block: np.ndarray, freq: float) -> float:
     return p * 2.0 / (len(block) ** 2)
 
 
-def classify_block(block: np.ndarray) -> str | None:
+def _classify(block: np.ndarray) -> tuple[str | None, bool, np.ndarray | None]:
+    """(digit, passed the strict test, Goertzel powers). The digit is set when the window
+    passes at least the relaxed test; powers are None below the energy floor."""
     x = np.asarray(block, dtype=np.float64)
     x = x - x.mean()
     energy = float(np.mean(x * x))  # = A^2/2 for a sine
     if energy < MIN_RMS ** 2:
-        return None
+        return None, False, None
     p = goertzel_power(x)
     rows, cols = p[0:4], p[4:7]
     r = int(np.argmax(rows))
     c = int(np.argmax(cols))
     pr, pc = rows[r], cols[c]
-    if pr < PEAK_MARGIN * np.max(np.delete(rows, r)):
-        return None
-    if pc < PEAK_MARGIN * np.max(np.delete(cols, c)):
-        return None
     if pr > MAX_TWIST * pc or pc > MAX_TWIST * pr:
-        return None
-    if (pr + pc) < MIN_TONE_FRACTION * energy:
-        return None
+        return None, False, p
     if abs(2 * ROWS[r] - COLS[c]) > 100 and p[7 + r] > MAX_HARMONIC_RATIO * pr:
-        return None
+        return None, False, p
     if p[11 + c] > MAX_HARMONIC_RATIO * pc:
-        return None
-    return KEYS[r][c]
+        return None, False, p
+    margin = min(pr / max(np.max(np.delete(rows, r)), 1e-9), pc / max(np.max(np.delete(cols, c)), 1e-9))
+    fraction = (pr + pc) / energy
+    if margin >= PEAK_MARGIN and fraction >= MIN_TONE_FRACTION:
+        return KEYS[r][c], True, p
+    if margin >= RELAXED_MARGIN and fraction >= RELAXED_FRACTION:
+        return KEYS[r][c], False, p
+    return None, False, p
 
 
 class DTMFDetector:
@@ -99,10 +118,46 @@ class DTMFDetector:
 
     def reset(self) -> None:
         self._buf = np.zeros(0, dtype=np.float64)
-        self._cand: str | None = None
-        self._count = 0
+        self._run: list[tuple[str, bool, float, float]] = []  # recent windows: digit, strict, bins
         self._emitted: str | None = None
-        self._absent = 0
+        self._ref = (0.0, 0.0)   # emitted digit's row / column bin power during the tone
+        self._gone = 0           # consecutive windows with that tone genuinely gone
+
+    def _tone_gone(self, p: np.ndarray | None) -> tuple[bool, bool]:
+        """(both, either) of the emitted digit's bins are >= 10 dB below their level during
+        the tone; a window below the energy floor counts as gone. Tracks that level while
+        the tone lasts."""
+        if p is None:
+            return True, True
+        r, c = _BINS[self._emitted]
+        pr, pc = float(p[r]), float(p[4 + c])
+        ref_r, ref_c = self._ref
+        lo_r, lo_c = pr < REARM_DROP * ref_r, pc < REARM_DROP * ref_c
+        if not (lo_r or lo_c):
+            self._ref = (max(ref_r, pr), max(ref_c, pc))
+        return lo_r and lo_c, lo_r or lo_c
+
+    @staticmethod
+    def _confirms(w: list[tuple[str, bool, float, float]]) -> bool:
+        """`w`: the newest consecutive windows holding one digit (oldest first, up to 3).
+
+        - two windows, both strict: the classic rule;
+        - two windows, one strict, and the relaxed one carries the tone at the strict one's
+          power (PAIR_RATIO): speech on top of a full-length tone, not the edge of a burst;
+        - RUN_N relaxed windows (45.6 ms of stream) with steady bin power (SUSTAIN_RATIO):
+          speech over the whole tone. Steady power over three windows needs the tone to
+          cover all three, so short bursts still fail.
+        """
+        def steady(ws: list[tuple[str, bool, float, float]], ratio: float) -> bool:
+            rs, cs = [x[2] for x in ws], [x[3] for x in ws]
+            return min(rs) >= ratio * max(rs) and min(cs) >= ratio * max(cs)
+
+        a, b = w[-2], w[-1]
+        if a[1] and b[1]:
+            return True
+        if (a[1] or b[1]) and steady([a, b], PAIR_RATIO):
+            return True
+        return len(w) >= RUN_N and steady(w[-RUN_N:], SUSTAIN_RATIO)
 
     def feed(self, pcm: np.ndarray) -> list[str]:
         """Feed int16 samples (any length); returns digits completed in this chunk."""
@@ -110,25 +165,29 @@ class DTMFDetector:
         out: list[str] = []
         i = 0
         while i + N <= len(self._buf):
-            d = classify_block(self._buf[i:i + N])
+            d, strict, p = _classify(self._buf[i:i + N])
             i += HOP
-            if d != self._emitted:
-                self._absent += 1
-                if self._absent >= REARM:
+            changed = True  # the emitted tone has lost at least one of its bins
+            if self._emitted is not None:
+                gone, changed = self._tone_gone(p)
+                self._gone = self._gone + 1 if gone else 0
+                if self._gone >= REARM:
                     self._emitted = None
-            else:
-                self._absent = 0
             if d is None:
-                self._cand, self._count = None, 0
+                self._run = []
                 continue
-            if d == self._cand:
-                self._count += 1
-            else:
-                self._cand, self._count = d, 1
-            if self._count >= CONFIRM and self._emitted is None:
-                self._emitted = d
-                self._absent = 0
-                out.append(d)
+            r, c = _BINS[d]
+            cur = (d, strict, float(p[r]), float(p[4 + c]))
+            if self._run and self._run[-1][0] != d:
+                self._run = []
+            self._run = (self._run + [cur])[-RUN_N:]
+            if len(self._run) < 2 or d == self._emitted or not changed or not self._confirms(self._run):
+                continue
+            # A different digit may follow without a re-arm once a bin of the old tone is gone.
+            self._emitted = d
+            self._ref = (max(x[2] for x in self._run), max(x[3] for x in self._run))
+            self._gone = 0
+            out.append(d)
         self._buf = self._buf[i:]
         return out
 

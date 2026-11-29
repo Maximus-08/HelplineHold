@@ -91,3 +91,34 @@ def test_tone_frames_contract():
     with pytest.raises(ValueError):
         tone_frames("A")
     assert set(DTMF_FREQS) == set(ALL)
+
+
+def _speech_over_codes(gain, n, seed):
+    """n random 6-digit codes (api tone timing: 100 ms on / 100 ms off) over speech."""
+    speech = np.concatenate([read_wav(Path(p)).astype(float)
+                             for p in sorted(glob.glob(str(SANDBOX / "audio/*/*.wav")))])
+    rng = np.random.default_rng(seed)
+    for _ in range(n):
+        digs = "".join(rng.choice(list(ALL), 6))
+        tones = np.concatenate(tone_frames(digs)).astype(float)
+        off = int(rng.integers(0, len(speech) - len(tones)))
+        mix = speech[off:off + len(tones)] * gain + tones
+        pcm = ulaw_decode(ulaw_encode(np.clip(mix, -32767, 32767).astype(np.int16)))
+        yield digs, "".join(DTMFDetector().feed(pcm))
+
+
+def test_speech_over_tones_never_doubles_a_digit():
+    """Speech at about -26 dBFS over the tones: every code exact. At about -23 dBFS a digit
+    may be masked, but a tone is never split into two digits (the old re-arm-on-any-miss
+    turned "825259" into "8252559")."""
+    for digs, got in _speech_over_codes(0.5, 40, seed=3):
+        assert got == digs
+    for digs, got in _speech_over_codes(0.75, 40, seed=4):
+        assert len(got) <= len(digs), (digs, got)
+
+
+def test_stall_inside_a_tone_is_one_digit():
+    """Arrival timing never matters: a tone fed in two pieces (as after a stall) is one digit."""
+    pcm = np.concatenate(roundtrip(tone_frames("99")))
+    det = DTMFDetector()
+    assert det.feed(pcm[:480]) + det.feed(pcm[480:]) == ["9", "9"]

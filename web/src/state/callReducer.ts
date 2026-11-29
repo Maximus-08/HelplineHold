@@ -58,22 +58,20 @@ export interface CallView {
   state: ServerState | null;
   helplineName: string;
   goalLabel: string;
-  numberSource: string;
-  numberVerified: string;
   modes: ConfigResponse | null;
   timeline: TimelineEntry[];
   steps: StepItem[];
   captions: CaptionItem[];
-  agentDigits: string[];
   holdWaitS: number | null;
   repeats: number;
-  repeatSimilarity: number | null;
   queuePosition: number | null;
   cost: CostUpdateEvent | null;
   human: HumanScoreEvent | null;
   alerts: AlertItem[];
   auth: AuthInfo | null;
-  userDigitCount: number; // digits the user keyed in this call, count only
+  userDigitCount: number; // digits the user keyed in the current state, count only (shown as dots)
+  userDigitsAcked: number; // of those, how many the server confirmed (sum of dtmf_sent counts)
+  userDigitsPending: number; // sent by this tab, not confirmed yet
   summary: SummaryEvent | null;
   lastT: number; // newest `t` seen, drives the elapsed clock
   seq: number;
@@ -85,22 +83,20 @@ export const initialCallView: CallView = {
   state: null,
   helplineName: '',
   goalLabel: '',
-  numberSource: '',
-  numberVerified: '',
   modes: null,
   timeline: [],
   steps: [],
   captions: [],
-  agentDigits: [],
   holdWaitS: null,
   repeats: 0,
-  repeatSimilarity: null,
   queuePosition: null,
   cost: null,
   human: null,
   alerts: [],
   auth: null,
   userDigitCount: 0,
+  userDigitsAcked: 0,
+  userDigitsPending: 0,
   summary: null,
   lastT: 0,
   seq: 0,
@@ -136,15 +132,19 @@ function applyEvent(s: CallView, ev: ServerEvent): CallView {
       return base;
 
     case 'state_changed': {
-      const last = base.timeline[base.timeline.length - 1];
-      const timeline =
-        last && last.state === ev.state ? base.timeline : [...base.timeline, { state: ev.state, t, reason: ev.reason }];
+      // The api never sends a state_changed for the initial DIALING: seed the timeline with `prev`
+      // (call start, t=0) so a timeline rebuilt from history still starts with it.
+      const seeded: TimelineEntry[] =
+        base.timeline.length === 0 && ev.prev && ev.prev !== ev.state ? [{ state: ev.prev, t: 0, reason: '' }] : base.timeline;
+      const last = seeded[seeded.length - 1];
+      const timeline = last && last.state === ev.state ? seeded : [...seeded, { state: ev.state, t, reason: ev.reason }];
+      const changed = ev.state !== s.state;
       return {
         ...base,
         state: ev.state,
         timeline,
-        // a fresh auth episode starts with an empty keypad display
-        userDigitCount: ev.state === 'AUTH_WALL' && s.state !== 'AUTH_WALL' ? 0 : base.userDigitCount,
+        // every state starts with an empty keypad display (AUTH_WALL dots must not show in HANDOFF)
+        ...(changed ? { userDigitCount: 0, userDigitsAcked: 0, userDigitsPending: 0 } : {}),
         auth: ev.state === 'AUTH_WALL' ? base.auth : null,
       };
     }
@@ -178,12 +178,15 @@ function applyEvent(s: CallView, ev: ServerEvent): CallView {
         ],
       };
 
-    case 'dtmf_sent':
-      if (ev.by === 'agent') {
-        return { ...base, agentDigits: [...base.agentDigits, ev.digits] };
-      }
-      // user digits: only ever a count (see CONTRACTS section 3)
-      return { ...base, userDigitCount: Math.max(base.userDigitCount, num(ev.count)) };
+    case 'dtmf_sent': {
+      if (ev.by === 'agent') return base;
+      // User digits: only ever a count. `count` is per keypad message (CONTRACTS section 7), so sum
+      // them; digits this tab sent but the server has not confirmed yet still show as dots.
+      const n = Math.max(0, num(ev.count));
+      const acked = base.userDigitsAcked + n;
+      const pending = Math.max(0, base.userDigitsPending - n);
+      return { ...base, userDigitsAcked: acked, userDigitsPending: pending, userDigitCount: acked + pending };
+    }
 
     case 'hold_tick':
       return {
@@ -194,11 +197,7 @@ function applyEvent(s: CallView, ev: ServerEvent): CallView {
       };
 
     case 'announcement_repeat':
-      return {
-        ...base,
-        repeats: Math.max(base.repeats, num(ev.count)),
-        repeatSimilarity: typeof ev.similarity === 'number' ? ev.similarity : base.repeatSimilarity,
-      };
+      return { ...base, repeats: Math.max(base.repeats, num(ev.count)) };
 
     case 'auth_wall':
       return { ...base, auth: { phrase: ev.phrase, promptSnippet: ev.prompt_snippet } };
@@ -241,7 +240,7 @@ export function callReducer(s: CallView, a: CallAction): CallView {
       return { ...s, conn: a.status };
 
     case 'keypad_sent':
-      return { ...s, userDigitCount: s.userDigitCount + 1 };
+      return { ...s, userDigitsPending: s.userDigitsPending + 1, userDigitCount: s.userDigitCount + 1 };
 
     case 'dismiss_alert':
       return { ...s, alerts: s.alerts.map((x) => (x.id === a.id ? { ...x, dismissed: true } : x)) };
@@ -261,7 +260,8 @@ export function callReducer(s: CallView, a: CallAction): CallView {
       if (ev.type !== 'snapshot') return applyEvent(s, ev);
 
       // Snapshot: rebuild everything from the server's history. Only the connection status is
-      // kept; the user digit count is rebuilt from the history's redacted dtmf_sent counts.
+      // kept; the user digit count is rebuilt by summing the history's redacted dtmf_sent counts
+      // since the last state change.
       let next: CallView = {
         ...initialCallView,
         conn: s.conn,
@@ -269,16 +269,19 @@ export function callReducer(s: CallView, a: CallAction): CallView {
         seq: s.seq,
         helplineName: ev.helpline?.display_name ?? '',
         goalLabel: ev.goal?.label ?? '',
-        numberSource: ev.number?.source_domain ?? '',
-        numberVerified: ev.number?.verified_on ?? '',
         modes: ev.modes ?? null,
       };
-      for (const h of ev.history ?? []) next = applyEvent(next, h);
+      const history = ev.history ?? [];
+      for (const h of history) next = applyEvent(next, h);
       if (ev.state && next.state !== ev.state) {
+        // Only when history does not reach the current state (e.g. the first snapshot, in DIALING).
         next = {
           ...next,
           state: ev.state,
-          timeline: [...next.timeline, { state: ev.state, t: num(ev.t, next.lastT), reason: 'reconnected' }],
+          timeline: [
+            ...next.timeline,
+            { state: ev.state, t: num(ev.t, next.lastT), reason: history.length > 0 ? 'reconnected' : '' },
+          ],
         };
       }
       return next;
