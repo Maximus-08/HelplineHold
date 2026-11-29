@@ -27,6 +27,9 @@ W_GREETING = 0.3
 W_AFTER_HOLD = 0.2
 W_QUESTION_SILENCE = 0.2
 IVR_CAP = 0.2
+# Speech with no transcript (a scrap of hold music the VAD called speech, line noise) is not
+# evidence of a human: cap it below the "possible" band so it can't trigger an alert.
+NO_TEXT_CAP = 0.3
 
 HANDOFF_THRESHOLD = 0.7
 POSSIBLE_THRESHOLD = 0.4
@@ -94,6 +97,9 @@ def score_human(*, text: str | None, matched_known_fingerprint: bool, preceded_b
         reasons.append(f"IVR cue '{cue.phrase}': capped at {IVR_CAP}")
     elif cue.matched:
         reasons.append(f"IVR cue '{cue.phrase}'")
+    if not (text or "").strip() and score > NO_TEXT_CAP:
+        score = NO_TEXT_CAP
+        reasons.append(f"no words transcribed: capped at {NO_TEXT_CAP}")
     score = round(min(1.0, score), 3)
     hs = HumanScore(score, reasons, _decision(score))
     log.info("human score %.2f decision=%s reasons=%s", hs.score, hs.decision, "; ".join(reasons))

@@ -1,0 +1,12 @@
+{
+ "disclosure_hi": {
+  "file": "disclosure_hi.wav",
+  "caption": "Namaste, main ek automated sahayak hoon. Main ek grahak ko aapse jod raha hoon. Kripya ek pal rukiye.",
+  "lang": "hi"
+ },
+ "disclosure_en": {
+  "file": "disclosure_en.wav",
+  "caption": "Hello, this is an automated assistant connecting a customer to you. One moment please.",
+  "lang": "en"
+ }
+}

@@ -35,3 +35,7 @@ class TelephonyProvider(Protocol):
     async def send_audio(self, call: CallHandle, pcm: np.ndarray) -> None: ...  # user mic, HANDOFF/TAKEOVER only
     async def hangup(self, call: CallHandle) -> None: ...
     def events(self, call: CallHandle) -> AsyncIterator[ProviderEvent]: ...
+    # api-runtime extensions:
+    def stream(self, call: CallHandle) -> AsyncIterator[np.ndarray | ProviderEvent]: ...  # ordered frames + events
+    def clear_automation(self, call: CallHandle) -> None: ...   # drop queued tones/clips (TAKEOVER, carrier `clear`)
+    def set_outbound_tap(self, call: CallHandle, tap) -> None: ...  # tap(frame) for automated audio actually sent

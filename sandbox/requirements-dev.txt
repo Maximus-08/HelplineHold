@@ -1,0 +1,4 @@
+-r requirements.txt
+scipy==1.18.1
+pytest
+httpx

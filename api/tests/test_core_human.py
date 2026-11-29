@@ -6,7 +6,7 @@ import logging
 import pytest
 
 from test_core_helpers import ivr_captions, tree
-from app.detectors.human import is_question_like, score_human
+from app.detectors.human import POSSIBLE_THRESHOLD, is_question_like, score_human
 
 GREETINGS = [tree(t)["clips"]["agent_greeting"]["caption"] for t in ("airline_refund", "credit_card")]
 
@@ -62,3 +62,13 @@ def test_reasons_logged(caplog):
 ])
 def test_is_question_like(text, q):
     assert is_question_like(text) is q
+
+
+def test_untranscribed_segment_after_hold_is_not_a_possible_human():
+    # A short scrap of hold music classified as speech arrives with no caption/transcript.
+    hs = score_human(text=None, matched_known_fingerprint=False, preceded_by_hold=True,
+                     question_then_silence=True)
+    assert hs.score < POSSIBLE_THRESHOLD and hs.decision == "none", hs
+    hs = score_human(text="   ", matched_known_fingerprint=False, preceded_by_hold=True,
+                     question_then_silence=False)
+    assert hs.decision == "none", hs

@@ -1,0 +1,236 @@
+{
+ "airline_refund/welcome.wav": {
+  "caption": "Namaskar, SkyWay Airlines mein aapka swagat hai. Hindi ke liye 1 dabayein. English ke liye 2 dabayein.",
+  "lang": "hi",
+  "tts": "नमस्कार, स्काईवे एयरलाइंस में आपका स्वागत है। हिंदी के लिए एक दबाएं। इंग्लिश के लिए दो दबाएं।",
+  "voice": "hi+f2"
+ },
+ "airline_refund/main.wav": {
+  "caption": "Nayi booking ke liye 1 dabayein. Booking cancel karne ke liye 2 dabayein. Refund ki jaankari ke liye 3 dabayein. Customer care executive se baat karne ke liye 9 dabayein.",
+  "lang": "hi",
+  "tts": "नई बुकिंग के लिए एक दबाएं। बुकिंग कैंसल करने के लिए दो दबाएं। रिफंड की जानकारी के लिए तीन दबाएं। कस्टमर केयर एग्ज़ीक्यूटिव से बात करने के लिए नौ दबाएं।",
+  "voice": "hi+f2"
+ },
+ "airline_refund/new_booking_msg.wav": {
+  "caption": "Nayi booking ke liye kripya hamari website ya app ka upyog karein.",
+  "lang": "hi",
+  "tts": "नई बुकिंग के लिए कृपया हमारी वेबसाइट या ऐप का उपयोग करें।",
+  "voice": "hi+f2"
+ },
+ "airline_refund/cancel_menu.wav": {
+  "caption": "Flight cancel karne ke liye 1 dabayein. Cancellation ke baare mein executive se baat karne ke liye 2 dabayein.",
+  "lang": "hi",
+  "tts": "फ्लाइट कैंसल करने के लिए एक दबाएं। कैंसलेशन के बारे में एग्ज़ीक्यूटिव से बात करने के लिए दो दबाएं।",
+  "voice": "hi+f2"
+ },
+ "airline_refund/cancel_self_msg.wav": {
+  "caption": "Flight cancel karne ke liye kripya hamari website ya app ka upyog karein.",
+  "lang": "hi",
+  "tts": "फ्लाइट कैंसल करने के लिए कृपया हमारी वेबसाइट या ऐप का उपयोग करें।",
+  "voice": "hi+f2"
+ },
+ "airline_refund/refund_menu.wav": {
+  "caption": "Refund ki sthiti jaanne ke liye 1 dabayein. Refund ke baare mein executive se baat karne ke liye 2 dabayein. Pichhle menu ke liye star dabayein.",
+  "lang": "hi",
+  "tts": "रिफंड की स्थिति जानने के लिए एक दबाएं। रिफंड के बारे में एग्ज़ीक्यूटिव से बात करने के लिए दो दबाएं। पिछले मेन्यू के लिए स्टार दबाएं।",
+  "voice": "hi+f2"
+ },
+ "airline_refund/refund_status_msg.wav": {
+  "caption": "Aapka refund process mein hai. Aapko mukhya menu par wapas bheja ja raha hai.",
+  "lang": "hi",
+  "tts": "आपका रिफंड प्रोसेस में है। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।",
+  "voice": "hi+f2"
+ },
+ "airline_refund/queue_msg.wav": {
+  "caption": "Aapki call humare liye mahatvapurn hai. Kripya line par bane rahein, aapki call agle uplabdh executive ko transfer ki ja rahi hai.",
+  "lang": "hi",
+  "tts": "आपकी कॉल हमारे लिए महत्वपूर्ण है। कृपया लाइन पर बने रहें, आपकी कॉल अगले उपलब्ध एग्ज़ीक्यूटिव को ट्रांसफ़र की जा रही है।",
+  "voice": "hi+f2"
+ },
+ "airline_refund/hold_busy_hi.wav": {
+  "caption": "Sabhi executives abhi vyast hain. Kripya line par bane rahein.",
+  "lang": "hi",
+  "tts": "सभी एग्ज़ीक्यूटिव्स अभी व्यस्त हैं। कृपया लाइन पर बने रहें।",
+  "voice": "hi+f2"
+ },
+ "airline_refund/hold_busy_en.wav": {
+  "caption": "All our executives are busy right now. Please stay on the line.",
+  "lang": "en",
+  "tts": "All our executives are busy right now. Please stay on the line.",
+  "voice": "en-gb+f2"
+ },
+ "airline_refund/agent_greeting.wav": {
+  "caption": "Namaste, SkyWay Airlines se main Priya bol rahi hoon. Main aapki kya madad kar sakti hoon?",
+  "lang": "hi",
+  "tts": "नमस्ते, स्काईवे एयरलाइंस से मैं प्रिया बोल रही हूँ। मैं आपकी क्या मदद कर सकती हूँ?",
+  "voice": "hi+f4"
+ },
+ "airline_refund/agent_line_1.wav": {
+  "caption": "Ji, zaroor. Kripya apna PNR number bataiye.",
+  "lang": "hi",
+  "tts": "जी, ज़रूर। कृपया अपना पी एन आर नंबर बताइए।",
+  "voice": "hi+f4"
+ },
+ "airline_refund/agent_line_2.wav": {
+  "caption": "Dhanyavaad. Aapka refund process ho chuka hai. Paanch se saat din mein paisa aapke account mein aa jayega.",
+  "lang": "hi",
+  "tts": "धन्यवाद। आपका रिफंड प्रोसेस हो चुका है। पांच से सात दिन में पैसा आपके अकाउंट में आ जाएगा।",
+  "voice": "hi+f4"
+ },
+ "airline_refund/agent_line_3.wav": {
+  "caption": "Kya main aapki aur koi madad kar sakti hoon?",
+  "lang": "hi",
+  "tts": "क्या मैं आपकी और कोई मदद कर सकती हूँ?",
+  "voice": "hi+f4"
+ },
+ "credit_card/welcome.wav": {
+  "caption": "Apex Bank credit card helpline mein aapka swagat hai. Hindi ke liye 1 dabayein. English ke liye 2 dabayein.",
+  "lang": "hi",
+  "tts": "एपेक्स बैंक क्रेडिट कार्ड हेल्पलाइन में आपका स्वागत है। हिंदी के लिए एक दबाएं। इंग्लिश के लिए दो दबाएं।",
+  "voice": "hi+f3"
+ },
+ "credit_card/main.wav": {
+  "caption": "Card ka balance aur bill jaanne ke liye 1 dabayein. Card block karne ke liye 2 dabayein. Kisi transaction par vivad ya shikayat ke liye 3 dabayein. Anya sevaon ke liye 9 dabayein.",
+  "lang": "hi",
+  "tts": "कार्ड का बैलेंस और बिल जानने के लिए एक दबाएं। कार्ड ब्लॉक करने के लिए दो दबाएं। किसी ट्रांज़ैक्शन पर विवाद या शिकायत के लिए तीन दबाएं। अन्य सेवाओं के लिए नौ दबाएं।",
+  "voice": "hi+f3"
+ },
+ "credit_card/balance_msg.wav": {
+  "caption": "Aapka bill aapke registered email par bhej diya gaya hai. Aapko mukhya menu par wapas bheja ja raha hai.",
+  "lang": "hi",
+  "tts": "आपका बिल आपके रजिस्टर्ड ईमेल पर भेज दिया गया है। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।",
+  "voice": "hi+f3"
+ },
+ "credit_card/block_msg.wav": {
+  "caption": "Card block karne ke liye apne registered mobile se BLOCK likh kar SMS karein. Aapko mukhya menu par wapas bheja ja raha hai.",
+  "lang": "hi",
+  "tts": "कार्ड ब्लॉक करने के लिए अपने रजिस्टर्ड मोबाइल से ब्लॉक लिख कर एस एम एस करें। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।",
+  "voice": "hi+f3"
+ },
+ "credit_card/otp_prompt.wav": {
+  "caption": "Aapki suraksha ke liye, apne registered mobile number par bheja gaya OTP darj karein.",
+  "lang": "hi",
+  "tts": "आपकी सुरक्षा के लिए, अपने रजिस्टर्ड मोबाइल नंबर पर भेजा गया ओ टी पी दर्ज करें।",
+  "voice": "hi+f3"
+ },
+ "credit_card/otp_ok.wav": {
+  "caption": "Dhanyavaad. Aapki pehchaan ho gayi hai.",
+  "lang": "hi",
+  "tts": "धन्यवाद। आपकी पहचान हो गई है।",
+  "voice": "hi+f3"
+ },
+ "credit_card/dispute_menu.wav": {
+  "caption": "Naye vivad ke baare mein executive se baat karne ke liye 1 dabayein. Pehle se darj vivad ki sthiti ke liye 2 dabayein.",
+  "lang": "hi",
+  "tts": "नए विवाद के बारे में एग्ज़ीक्यूटिव से बात करने के लिए एक दबाएं। पहले से दर्ज विवाद की स्थिति के लिए दो दबाएं।",
+  "voice": "hi+f3"
+ },
+ "credit_card/dispute_status_msg.wav": {
+  "caption": "Aapka vivad jaanch mein hai. Aapko mukhya menu par wapas bheja ja raha hai.",
+  "lang": "hi",
+  "tts": "आपका विवाद जांच में है। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।",
+  "voice": "hi+f3"
+ },
+ "credit_card/queue_msg.wav": {
+  "caption": "Aapki call humare liye mahatvapurn hai. Kripya line par bane rahein.",
+  "lang": "hi",
+  "tts": "आपकी कॉल हमारे लिए महत्वपूर्ण है। कृपया लाइन पर बने रहें।",
+  "voice": "hi+f3"
+ },
+ "credit_card/hold_busy_hi.wav": {
+  "caption": "Sabhi executives abhi vyast hain. Kripya line par bane rahein.",
+  "lang": "hi",
+  "tts": "सभी एग्ज़ीक्यूटिव्स अभी व्यस्त हैं। कृपया लाइन पर बने रहें।",
+  "voice": "hi+f3"
+ },
+ "credit_card/hold_busy_en.wav": {
+  "caption": "All our executives are busy right now. Please stay on the line.",
+  "lang": "en",
+  "tts": "All our executives are busy right now. Please stay on the line.",
+  "voice": "en-gb+f3"
+ },
+ "credit_card/agent_greeting.wav": {
+  "caption": "Namaste, Apex Bank se main Rahul bol raha hoon. Main aapki kya madad kar sakta hoon?",
+  "lang": "hi",
+  "tts": "नमस्ते, एपेक्स बैंक से मैं राहुल बोल रहा हूँ। मैं आपकी क्या मदद कर सकता हूँ?",
+  "voice": "hi+m1"
+ },
+ "credit_card/agent_line_1.wav": {
+  "caption": "Ji, main aapka transaction dekh raha hoon. Kripya transaction ki tareekh bataiye.",
+  "lang": "hi",
+  "tts": "जी, मैं आपका ट्रांज़ैक्शन देख रहा हूँ। कृपया ट्रांज़ैक्शन की तारीख बताइए।",
+  "voice": "hi+m1"
+ },
+ "credit_card/agent_line_2.wav": {
+  "caption": "Dhanyavaad. Maine vivad darj kar diya hai. Reference number aapko SMS par mil jayega.",
+  "lang": "hi",
+  "tts": "धन्यवाद। मैंने विवाद दर्ज कर दिया है। रेफ़रेंस नंबर आपको एस एम एस पर मिल जाएगा।",
+  "voice": "hi+m1"
+ },
+ "credit_card/agent_line_3.wav": {
+  "caption": "Kya main aapki aur koi madad kar sakta hoon?",
+  "lang": "hi",
+  "tts": "क्या मैं आपकी और कोई मदद कर सकता हूँ?",
+  "voice": "hi+m1"
+ },
+ "pf_transfer/welcome.wav": {
+  "caption": "Bhavishya Nidhi helpline mein aapka swagat hai. Hindi ke liye 1 dabayein. English ke liye 2 dabayein.",
+  "lang": "hi",
+  "tts": "भविष्य निधि हेल्पलाइन में आपका स्वागत है। हिंदी के लिए एक दबाएं। इंग्लिश के लिए दो दबाएं।",
+  "voice": "hi+m3"
+ },
+ "pf_transfer/main.wav": {
+  "caption": "PF balance jaanne ke liye 1 dabayein. PF transfer ya nikasi ke liye 2 dabayein. KYC update ke liye 3 dabayein. Anya jaankari ke liye 0 dabayein.",
+  "lang": "hi",
+  "tts": "पी एफ बैलेंस जानने के लिए एक दबाएं। पी एफ ट्रांसफ़र या निकासी के लिए दो दबाएं। के वाई सी अपडेट के लिए तीन दबाएं। अन्य जानकारी के लिए शून्य दबाएं।",
+  "voice": "hi+m3"
+ },
+ "pf_transfer/transfer_menu.wav": {
+  "caption": "Transfer claim ki sthiti ke liye 1 dabayein. Naya transfer claim shuru karne ke liye 2 dabayein.",
+  "lang": "hi",
+  "tts": "ट्रांसफ़र क्लेम की स्थिति के लिए एक दबाएं। नया ट्रांसफ़र क्लेम शुरू करने के लिए दो दबाएं।",
+  "voice": "hi+m3"
+ },
+ "pf_transfer/transfer_status_msg.wav": {
+  "caption": "Aapka transfer claim process mein hai. Aapko mukhya menu par wapas bheja ja raha hai.",
+  "lang": "hi",
+  "tts": "आपका ट्रांसफ़र क्लेम प्रोसेस में है। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।",
+  "voice": "hi+m3"
+ },
+ "pf_transfer/new_transfer_msg.wav": {
+  "caption": "Naya transfer claim online portal par darj karein. Aapko mukhya menu par wapas bheja ja raha hai.",
+  "lang": "hi",
+  "tts": "नया ट्रांसफ़र क्लेम ऑनलाइन पोर्टल पर दर्ज करें। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।",
+  "voice": "hi+m3"
+ },
+ "pf_transfer/balance_msg.wav": {
+  "caption": "Balance jaanne ke liye apne registered mobile se missed call dein. Aapko mukhya menu par wapas bheja ja raha hai.",
+  "lang": "hi",
+  "tts": "बैलेंस जानने के लिए अपने रजिस्टर्ड मोबाइल से मिस्ड कॉल दें। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।",
+  "voice": "hi+m3"
+ },
+ "pf_transfer/kyc_msg.wav": {
+  "caption": "KYC update online portal par karein. Aapko mukhya menu par wapas bheja ja raha hai.",
+  "lang": "hi",
+  "tts": "के वाई सी अपडेट ऑनलाइन पोर्टल पर करें। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।",
+  "voice": "hi+m3"
+ },
+ "pf_transfer/other_msg.wav": {
+  "caption": "Anya jaankari ke liye kripya hamari website dekhein. Aapko mukhya menu par wapas bheja ja raha hai.",
+  "lang": "hi",
+  "tts": "अन्य जानकारी के लिए कृपया हमारी वेबसाइट देखें। आपको मुख्य मेन्यू पर वापस भेजा जा रहा है।",
+  "voice": "hi+m3"
+ },
+ "common/invalid_option.wav": {
+  "caption": "Aapne galat vikalp chuna hai. Kripya dobara koshish karein.",
+  "lang": "hi",
+  "tts": "आपने गलत विकल्प चुना है। कृपया दोबारा कोशिश करें।",
+  "voice": "hi+f2"
+ },
+ "common/no_input_goodbye.wav": {
+  "caption": "Humein koi input nahi mila. Call samapt ki ja rahi hai. Dhanyavaad.",
+  "lang": "hi",
+  "tts": "हमें कोई इनपुट नहीं मिला। कॉल समाप्त की जा रही है। धन्यवाद।",
+  "voice": "hi+f2"
+ }
+}

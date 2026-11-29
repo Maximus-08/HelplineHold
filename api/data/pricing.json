@@ -1,0 +1,32 @@
+{
+  "note": "Production-path prices used by the cost meter (API-14). The Round 2 build spends nothing: every cost_update is marked simulated. Prices excl. GST, as checked on the dates given (SPEC §8).",
+  "currency": "INR",
+  "stt": {
+    "provider": "Sarvam Saaras v4 (pay-as-you-go)",
+    "inr_per_min": 0.49,
+    "billing": "per second",
+    "source_url": "https://docs.sarvam.ai/api-reference-docs/getting-started/pricing",
+    "checked_on": "2026-11-29"
+  },
+  "telephony": {
+    "provider": "Plivo India domestic outbound",
+    "inr_per_min": 0.38,
+    "billing": "30 s pulses; streaming included",
+    "source_url": "https://www.plivo.com/voice/pricing/in/",
+    "checked_on": "2026-11-29"
+  },
+  "llm": {
+    "provider": "Claude Haiku 5.5 (prompts <= 100K tokens)",
+    "usd_per_mtok_in": 0.10,
+    "usd_per_mtok_out": 0.50,
+    "source_url": "https://www.anthropic.com/pricing",
+    "checked_on": "2026-11-03",
+    "note": "From Anthropic's Claude API model table cached 2026-11-03 (SPEC §14); confirm before the deck goes out. Rules mode uses 0 tokens."
+  },
+  "fx": {
+    "usd_inr": 88.0,
+    "as_of": "2026-11-29",
+    "source_url": "https://www.rbi.org.in/scripts/ReferenceRateArchive.aspx",
+    "note": "Assumed round rate for the estimate, not a quoted reference rate. Check the RBI reference rate before quoting."
+  }
+}
