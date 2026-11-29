@@ -75,12 +75,6 @@ def test_english_language_choice():
     assert c.digit == "2"
 
 
-def test_avoid_digits_forces_different_choice():
-    cap, syn = CAP[("pf_transfer", "transfer_menu")], SYN[("pf_transfer", "pf_transfer")]
-    assert choose_option(cap, syn, avoid_digits=frozenset({"1"})).digit == "2"
-    assert choose_option(cap, syn, avoid_digits=frozenset({"1", "2"})).action == "ASK_USER"
-
-
 def test_no_match_falls_back_or_asks():
     c = choose_option(CAP[("pf_transfer", "main")], ["insurance claim"])
     assert c.action == "AGENT_FALLBACK" and c.digit == "0"

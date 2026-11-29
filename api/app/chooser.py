@@ -11,8 +11,7 @@ Policy (the product's job is to reach a *human about the goal*):
     executive se baat"); ties -> first listed;
   - nothing scores -> AGENT_FALLBACK if an agent/0/9/"other" option exists, else ASK_USER;
   - prompt with no options (a message) -> WAIT;
-  - `avoid_digits` lets the loop detector force a different choice; `prefer_fallback=True`
-    picks the fallback option (agent / 0 / 9 / anya / other) if one exists.
+  - `prefer_fallback=True` picks the fallback option (agent / 0 / 9 / anya / other) if one exists.
 """
 from __future__ import annotations
 
@@ -142,8 +141,8 @@ def _goal_score(label: str, synonyms_n: list[tuple[str, str]]) -> tuple[float, s
     return best, best_syn
 
 
-def _fallback_option(opts: list[MenuOption], avoid: frozenset[str]) -> MenuOption | None:
-    cands = [o for o in opts if o.digit not in avoid and not _BACK_RE.search(normalize(o.label))]
+def _fallback_option(opts: list[MenuOption]) -> MenuOption | None:
+    cands = [o for o in opts if not _BACK_RE.search(normalize(o.label))]
     for pred in (lambda o: bool(_AGENT_RE.search(normalize(o.label))),
                  lambda o: bool(_OTHER_RE.search(normalize(o.label))),
                  lambda o: o.digit == "0",
@@ -155,34 +154,29 @@ def _fallback_option(opts: list[MenuOption], avoid: frozenset[str]) -> MenuOptio
 
 
 def choose_option(prompt_text: str, goal_synonyms: list[str], *, language: str = "hi",
-                  avoid_digits: frozenset[str] = frozenset(),
                   prefer_fallback: bool = False) -> Choice:
     """AGENT_FALLBACK carries the digit to press (the fallback option); ASK_USER has none."""
     opts = parse_menu(prompt_text)
     if not opts:
         return Choice("WAIT", None, None, "no options in prompt")
-    avoid = frozenset(avoid_digits)
-    usable = [o for o in opts if o.digit not in avoid]
-    if not usable:
-        return Choice("ASK_USER", None, None, "every option already tried")
 
     if _is_language_menu(opts):
         want = "en" if (language or "hi").lower().startswith("en") else "hi"
-        for o in usable:
+        for o in opts:
             if _lang_of(o.label) == want:
                 return Choice("PRESS", o.digit, o.label, f"language menu: {want}", 1.0)
-        for o in usable:
+        for o in opts:
             if _lang_of(o.label) == "hi":
                 return Choice("PRESS", o.digit, o.label, "language menu: default Hindi", 1.0)
 
     if prefer_fallback:
-        fb = _fallback_option(opts, avoid)
+        fb = _fallback_option(opts)
         if fb:
             return Choice("AGENT_FALLBACK", fb.digit, fb.label, "fallback requested (repeat prompt)", AGENT_WEIGHT)
 
     syn = [(normalize(s), fold(s)) for s in goal_synonyms or []]
     best: tuple[float, MenuOption, str] | None = None
-    for o in usable:
+    for o in opts:
         g, gsyn = _goal_score(o.label, syn)
         a = 1.0 if _AGENT_RE.search(normalize(o.label)) else 0.0
         score = GOAL_WEIGHT * g + AGENT_WEIGHT * a
@@ -197,7 +191,7 @@ def choose_option(prompt_text: str, goal_synonyms: list[str], *, language: str =
             best = (score, o, " + ".join(why))
     if best is not None and best[0] >= GOAL_WEIGHT * (FUZZY_MIN / 100):
         return Choice("PRESS", best[1].digit, best[1].label, best[2], round(best[0], 3))
-    fb = _fallback_option(opts, avoid)
+    fb = _fallback_option(opts)
     if fb:
         return Choice("AGENT_FALLBACK", fb.digit, fb.label, "no option matches the goal; fallback", AGENT_WEIGHT)
     if best is not None:

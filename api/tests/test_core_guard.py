@@ -6,7 +6,6 @@ import logging
 
 import pytest
 
-import test_core_helpers  # noqa: F401  (puts api/ on sys.path)
 from app.guard import DtmfGuardError, GuardedProvider
 
 

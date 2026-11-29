@@ -15,11 +15,7 @@ from pathlib import Path
 
 
 def default_pricing_path() -> Path:
-    here = Path(__file__).resolve()
-    for cand in (here.parents[1] / "data" / "pricing.json", Path("/app/data/pricing.json")):
-        if cand.exists():
-            return cand
-    return here.parents[1] / "data" / "pricing.json"
+    return Path(__file__).resolve().parents[1] / "data" / "pricing.json"
 
 
 @dataclass(frozen=True)

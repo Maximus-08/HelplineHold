@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-import test_core_helpers  # noqa: F401  (puts api/ on sys.path)
 from app.directory import load_directory
 from app.intent import PICK_THRESHOLD, IntentCandidate, RuleIntentParser
 

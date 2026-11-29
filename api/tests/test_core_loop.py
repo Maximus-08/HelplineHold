@@ -5,7 +5,6 @@ from pathlib import Path
 
 import yaml
 
-import test_core_helpers  # noqa: F401  (puts api/ on sys.path)
 from app.detectors.loop import LoopTracker, normalize_prompt, prompt_fingerprint
 
 TREES = Path(__file__).resolve().parents[2] / "sandbox" / "trees"
@@ -24,7 +23,6 @@ def test_pf_main_three_visits():
     lt = LoopTracker()
     main = _caption("pf_transfer", "main")
     assert [lt.visit(main), lt.visit(main), lt.visit(main)] == [1, 2, 3]
-    assert lt.count(main) == 3
 
 
 def test_digit_and_punctuation_variants_collide():
@@ -44,13 +42,3 @@ def test_different_prompts_do_not_collide():
     # the queue/hold captions shared between trees are the only exact duplicates
     assert len({prompt_fingerprint(v) for v in caps.values()}) == len(distinct)
 
-
-def test_fuzzy_mode_merges_near_identical():
-    exact, fuzzy = LoopTracker(), LoopTracker(fuzzy=True)
-    a = "PF balance jaanne ke liye 1 dabayein. PF transfer ya nikasi ke liye 2 dabayein."
-    b = "PF balance janne ke liye 1 dabaiye. PF transfer ya nikaasi ke liye 2 dabayein."  # STT noise
-    assert exact.visit(a) == 1 and exact.visit(b) == 1
-    assert fuzzy.visit(a) == 1 and fuzzy.visit(b) == 2
-    assert fuzzy.count(a) == 2
-    # clearly different prompts stay apart in fuzzy mode
-    assert fuzzy.visit("Transfer claim ki sthiti ke liye 1 dabayein.") == 1

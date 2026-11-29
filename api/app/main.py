@@ -8,9 +8,9 @@ import asyncio
 import json
 import logging
 import os
+import time
 import uuid
 from contextlib import asynccontextmanager
-from typing import Any
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
@@ -18,10 +18,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .config import Settings, load_settings
 from .cost import Pricing
+from .detectors.vad import SpeechProb
 from .directory import Directory, load_directory
 from .events import now_ms
+from .intent import PICK_THRESHOLD, RuleIntentParser
 from .logging_setup import install_redaction, setup_logging
-from .session import CallSession, TERMINAL
+from .providers.base import TelephonyProvider
+from .providers.mock import ClipLibrary, MockIVRProvider
+from .session import CallSession
 
 log = logging.getLogger("api")
 
@@ -29,8 +33,8 @@ log = logging.getLogger("api")
 # ----------------------------------------------------------------------------- state
 
 class AppState:
-    def __init__(self, settings: Settings, directory: Directory, pricing: Pricing, provider: Any,
-                 vad_mode: str | None) -> None:
+    def __init__(self, settings: Settings, directory: Directory, pricing: Pricing,
+                 provider: TelephonyProvider, vad_mode: str | None) -> None:
         self.settings = settings
         self.directory = directory
         self.pricing = pricing
@@ -38,14 +42,7 @@ class AppState:
         self.vad_mode = vad_mode
         self.sessions: dict[str, CallSession] = {}
         self.active_by_client: dict[str, str] = {}
-        self._intent = None
-
-    @property
-    def intent(self):
-        if self._intent is None:
-            from .intent import RuleIntentParser
-            self._intent = RuleIntentParser(self.directory)
-        return self._intent
+        self.intent = RuleIntentParser(directory)
 
     def modes(self) -> dict:
         m = {
@@ -64,10 +61,19 @@ class AppState:
         if self.active_by_client.get(session.client_id) == session.call_id:
             del self.active_by_client[session.client_id]
 
+    def prune(self) -> None:
+        """Forget sessions that ended more than ended_session_ttl_s (÷ SIM_SPEED) ago."""
+        cutoff = time.monotonic() - self.settings.wall(self.settings.ended_session_ttl_s)
+        for cid, s in list(self.sessions.items()):
+            if s.terminal and s.ended_at is not None and s.ended_at <= cutoff:
+                del self.sessions[cid]
+
+    def active_calls(self) -> int:
+        return sum(1 for s in self.sessions.values() if not s.terminal)
+
 
 def _vad_mode() -> str | None:
     try:
-        from .detectors.vad import SpeechProb
         return str(SpeechProb().mode)
     except Exception:
         log.warning("VAD unavailable for /api/config", exc_info=True)
@@ -87,12 +93,11 @@ def _scenario_from_env() -> dict:
 
 
 def build_state(settings: Settings | None = None, directory: Directory | None = None,
-                provider: Any = None) -> AppState:
+                provider: TelephonyProvider | None = None) -> AppState:
     settings = settings or load_settings()
     directory = directory or load_directory()          # invalid data -> exception -> no boot (API-1)
     pricing = Pricing.load()
     if provider is None:
-        from .providers.mock import ClipLibrary, MockIVRProvider
         clips = ClipLibrary.load()
         if clips.placeholders:
             log.warning("disclosure clips missing; using placeholder beeps",
@@ -171,7 +176,6 @@ async def helplines():
 @app.post("/api/intent")
 async def intent(req: IntentReq):
     st = rt()
-    from .intent import PICK_THRESHOLD
     cands = st.intent.parse(req.text)[:3]
     out = []
     for c in cands:
@@ -201,10 +205,15 @@ async def create_call(req: CreateCallReq):
     goal = h.goal(req.goal)
     if goal is None:
         raise _unprocessable("goal", "unknown goal for this helpline")
+    st.prune()
     existing = st.active_by_client.get(req.client_id)
     if existing and existing in st.sessions and not st.sessions[existing].terminal:
         return JSONResponse(status_code=409, content={"detail": "this client already has an active call",
                                                       "call_id": existing})
+    if st.active_calls() >= st.settings.max_active_calls:
+        return JSONResponse(status_code=429, content={
+            "detail": f"Too many calls in progress right now (limit {st.settings.max_active_calls}). "
+                      f"Please try again in a few minutes."})
     _, number = resolved
     call_id = str(uuid.uuid4())
     session = CallSession(call_id=call_id, client_id=req.client_id, helpline=h, number=number, goal=goal,

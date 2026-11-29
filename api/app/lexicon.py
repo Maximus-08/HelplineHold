@@ -39,12 +39,14 @@ def _first(entries: list[_Entry], text: str) -> PhraseMatch:
 # Order matters only for which label is shown: specific entries before generic ones.
 # Text is normalize()d first: lowercase, punctuation -> space, nukta dropped, so "O.T.P",
 # "o t p", "M-PIN", "ओ.टी.पी." all reach the regexes as space-separated letters.
-_NUM = r"(?:number|no|nambar|numbar|nmbr|नंबर|नम्बर|संख्या)"
+_NUM = r"(?:number|no|nambar|numbar|nmbr|sankhya|नंबर|नम्बर|संख्या)"
+_ANK = r"(?:digit|digits|ank|anko|ankon|अंक|अंकों|अंको|डिजिट)"
 AUTH_ENTRIES = _compile([
     ("one time password", r"one\s?time\s?pass\s?word|वन\s?टाइम\s?पासवर्ड"),
-    ("OTP", r"o\s?t\s?p|otp|ओ\s?टी\s?पी|ओटीपी|ओ\s?टि\s?पि"),
+    ("OTP", r"o\s?t\s?p(?:\s?s)?|ओ\s?टी\s?पी|ओटीपी|ओ\s?टि\s?पि"),
     ("TPIN", r"t\s?pin|टी\s?पिन|tele\s?pin"),
     ("MPIN", r"m\s?pin|एम\s?पिन"),
+    ("IPIN", r"i\s?pin|आई\s?पिन"),
     ("ATM PIN", r"atm\s?pin|एटीएम\s?पिन"),
     ("UPI PIN", r"upi\s?pin|यूपीआई\s?पिन"),
     ("PIN", r"pin|पिन"),
@@ -53,6 +55,12 @@ AUTH_ENTRIES = _compile([
     ("security code", r"security\s?code|secure\s?code|secret\s?code|verification\s?code"
                       r"|सिक्योरिटी\s?कोड|सुरक्षा\s?कोड|सत्यापन\s?कोड|गुप्त\s?कोड"),
     ("16 digit", r"(?:16|sixteen|solah|सोलह)\s?(?:digit|digits|ank|anko|ankon|ankon\s?ka|अंक|अंकों|अंको|डिजिट)"),
+    ("6 digit code", r"(?:6|six|chhah|chhe|छह|छः)\s?" + _ANK + r"\s?(?:ka\s?|ke\s?|का\s?|के\s?)?(?:code|कोड)"),
+    ("code sent", r"code\s?(?:(?:we|that|which)\s?(?:have\s?|has\s?)?(?:was\s?)?)?(?:sent|bheja|bheji)"
+                  r"|(?:sent|bheja\s?gaya|bheje\s?gaye)\s?code|कोड\s?भेजा|भेजा\s?गया\s?कोड"),
+    ("last 4 digits", r"last\s?(?:4|four)\s?" + _ANK
+                      + r"|(?:aakhri|akhri|aakhiri|antim|आखिरी|आख़िरी|अंतिम)\s?(?:4|char|chaar|चार)\s?" + _ANK),
+    ("account number", r"(?:account|acount|khata|khaata|अकाउंट|खाता)\s?(?:ka|ke|ki|का|के|की)?\s?" + _NUM),
     ("card number", r"(?:card|kard|kaard|कार्ड)\s?(?:ka|ke|ki|का|के|की)?\s?" + _NUM),
     ("expiry date", r"expir(?:y|e|es|ed|ation|i)|valid\s?(?:thru|through|till|upto)|validity\s?date"
                     r"|samapti\s?(?:tithi|tarikh|tareekh)|समाप्ति\s?(?:तिथि|तारीख)|एक्सपायरी|एक्सपायर|एक्सपाइरी"),
@@ -65,8 +73,9 @@ AUTH_ENTRIES = _compile([
 
 
 def detect_auth(text: str) -> PhraseMatch:
-    """OTP / PIN / TPIN / MPIN / CVV / card number / 16 digit / expiry / Aadhaar / password /
-    date of birth, in Devanagari, Roman Hindi and English. 100 % recall on the 50-phrasing fuzz set."""
+    """OTP / PIN / TPIN / MPIN / IPIN / CVV / 6-digit or sent code / last 4 digits / account or
+    card number / 16 digit / expiry / Aadhaar / password / date of birth, in Devanagari, Roman
+    Hindi and English. 100 % recall on the 50-phrasing fuzz set."""
     return _first(AUTH_ENTRIES, text)
 
 

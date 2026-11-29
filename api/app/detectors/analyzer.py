@@ -129,10 +129,6 @@ class AudioAnalyzer:
         # heuristic mode envelope
         self._env_db: deque[float] = deque(maxlen=30)
         self._env_sil = 0
-        # last-frame diagnostics
-        self.last_prob = 0.0
-        self.last_db = -120.0
-        self.last_kind = "silence"
 
     @property
     def t(self) -> float:
@@ -142,14 +138,6 @@ class AudioAnalyzer:
     @property
     def in_music(self) -> bool:
         return self._in_music
-
-    @property
-    def in_speech(self) -> bool:
-        return self._in_speech
-
-    @property
-    def vad_mode(self) -> str:
-        return self.vad.mode
 
     def _is_tone(self, x: np.ndarray, energy: float) -> bool:
         if energy <= 0 or len(x) != FRAME_SAMPLES:
@@ -184,11 +172,9 @@ class AudioAnalyzer:
                 if (not self._in_speech and len(self._env_db) < HEURISTIC_MIN_ENV) or \
                         (len(self._env_db) >= HEURISTIC_MIN_ENV and float(np.std(self._env_db)) < HEURISTIC_MOD_DB):
                     p = min(p, 0.2)
-        self.last_prob, self.last_db = p, db
 
         thr = SPEECH_OFF if self._in_speech else SPEECH_ON
         speech = (not silent) and (not tone) and p >= thr
-        self.last_kind = "silence" if silent else "tone" if tone else "speech" if speech else "other"
 
         # ---- speech segmentation ----
         self._preroll.append(pcm)

@@ -124,9 +124,7 @@ class FingerprintStore:
         return len(self._items)
 
     def match(self, pcm: np.ndarray) -> Match:
-        return self.match_fp(fingerprint(pcm))
-
-    def match_fp(self, fp: np.ndarray) -> Match:
+        fp = fingerprint(pcm)
         best_sim, best_key = 0.0, None
         for key, (other, _) in enumerate(self._items):
             sim = similarity(fp, other)
@@ -137,8 +135,5 @@ class FingerprintStore:
         return Match(False, round(best_sim, 4), None, None)
 
     def add(self, pcm: np.ndarray, label: str | None = None) -> int:
-        return self.add_fp(fingerprint(pcm), label)
-
-    def add_fp(self, fp: np.ndarray, label: str | None = None) -> int:
-        self._items.append((fp, label))
+        self._items.append((fingerprint(pcm), label))
         return len(self._items) - 1

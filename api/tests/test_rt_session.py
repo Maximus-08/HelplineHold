@@ -153,6 +153,7 @@ def test_auth_wall_resumes_on_next_non_auth_prompt():
         await answer(s, p)
         await prompt(s, CARD_OTP)
         assert s.state == "AUTH_WALL"
+        assert await s.keypad("4") is None      # resume on a non-auth prompt needs user input first
         await s.handle_provider_event(ProviderEvent("caption", {"text": CARD_OK, "lang": "hi"}))
         assert s.state == "NAVIGATING"
         assert events_of(s, "state_changed")[-1]["reason"].startswith("resume after auth")

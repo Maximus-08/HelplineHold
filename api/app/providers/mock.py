@@ -16,18 +16,18 @@ import wave
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import AsyncIterator, Callable
+from typing import AsyncIterator, Callable, Literal
 
 import numpy as np
 
 from .. import dtmf
 from ..directory import Directory
 from ..g711 import FRAME_SAMPLES, SAMPLE_RATE, ulaw_decode, ulaw_encode
-from .base import CallHandle, ProviderEvent
+from .base import DISCLOSURE_CLIPS, CallHandle, ProviderEvent
 
 log = logging.getLogger("provider.mock")
 
-REQUIRED_CLIPS = ("disclosure_hi", "disclosure_en")
+ASSETS_DIR = Path(__file__).resolve().parents[2] / "assets"
 MIC_BACKLOG_FRAMES = 25          # 500 ms; older user-mic frames are dropped to keep latency low
 
 
@@ -39,17 +39,11 @@ class DialError(Exception):
 
 def _read_wav(path: Path) -> np.ndarray:
     with wave.open(str(path), "rb") as w:
-        ch, width, rate, n = w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()
-        raw = w.readframes(n)
-    if width != 2:
-        raise ValueError(f"{path.name}: need 16-bit PCM, got {width * 8}-bit")
-    pcm = np.frombuffer(raw, dtype="<i2").astype(np.float32)
-    if ch > 1:
-        pcm = pcm.reshape(-1, ch).mean(axis=1)
-    if rate != SAMPLE_RATE:
-        n_out = int(round(len(pcm) * SAMPLE_RATE / rate))
-        pcm = np.interp(np.linspace(0, len(pcm) - 1, n_out), np.arange(len(pcm)), pcm)
-    return np.clip(pcm, -32768, 32767).astype(np.int16)
+        fmt = (w.getnchannels(), w.getsampwidth(), w.getframerate())
+        if fmt != (1, 2, SAMPLE_RATE):
+            raise ValueError(f"{path.name}: need 8 kHz mono 16-bit PCM, got "
+                             f"{fmt[2]} Hz, {fmt[0]} ch, {fmt[1] * 8}-bit")
+        return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.int16)
 
 
 def _beep(seconds: float = 0.4, hz: float = 440.0) -> np.ndarray:
@@ -68,60 +62,34 @@ def frames_of(pcm: np.ndarray) -> list[np.ndarray]:
 class ClipLibrary:
     """Pre-rendered clips the api may play into a call (SPEC §7 "no impersonation").
 
-    Reads api/assets/clips.json (written by the sandbox agent's generator). Accepted shapes:
-    {"clip_id": "file.wav"}, {"clip_id": {"file"|"path"|"wav": "file.wav", ...}},
-    {"clips": {...}} or [{"id": ..., "file": ...}]. Missing required clips get a placeholder
-    beep (with a warning) so the app still boots.
+    Reads api/assets/clips.json, shaped {clip_id: {"file", "caption", "lang"}} (written by the
+    sandbox agent's generator). WAVs must be 8 kHz mono 16-bit. A missing disclosure clip
+    gets a placeholder beep (with a warning) so the app still boots.
     """
 
     def __init__(self, clips: dict[str, np.ndarray], placeholders: set[str]) -> None:
         self.clips = clips
         self.placeholders = placeholders
 
-    @staticmethod
-    def default_dir() -> Path:
-        return Path(__file__).resolve().parents[2] / "assets"
-
     @classmethod
-    def load(cls, assets_dir: Path | None = None) -> "ClipLibrary":
-        d = assets_dir or cls.default_dir()
-        entries: dict[str, str] = {}
-        manifest = d / "clips.json"
-        if manifest.exists():
-            try:
-                data = json.loads(manifest.read_text(encoding="utf-8"))
-                if isinstance(data, dict) and isinstance(data.get("clips"), (dict, list)):
-                    data = data["clips"]
-                items = data.items() if isinstance(data, dict) else (
-                    (e.get("id") or e.get("clip_id"), e) for e in data if isinstance(e, dict))
-                for cid, v in items:
-                    if not cid:
-                        continue
-                    if isinstance(v, str):
-                        entries[cid] = v
-                    elif isinstance(v, dict):
-                        f = v.get("file") or v.get("path") or v.get("wav") or f"{cid}.wav"
-                        entries[cid] = f
-            except Exception:
-                log.warning("clips.json unreadable, falling back to *.wav in assets", exc_info=True)
-        for cid in REQUIRED_CLIPS:
-            entries.setdefault(cid, f"{cid}.wav")
+    def load(cls, assets_dir: Path = ASSETS_DIR) -> "ClipLibrary":
+        manifest = assets_dir / "clips.json"
+        entries = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
+        files = {cid: Path(e["file"]).name for cid, e in entries.items()}
+        for cid in DISCLOSURE_CLIPS:
+            files.setdefault(cid, f"{cid}.wav")
         clips: dict[str, np.ndarray] = {}
         placeholders: set[str] = set()
-        for cid, fname in entries.items():
-            p = d / Path(fname).name
-            try:
+        for cid, fname in files.items():
+            p = assets_dir / fname
+            if p.exists():
                 clips[cid] = _read_wav(p)
-            except FileNotFoundError:
-                if cid in REQUIRED_CLIPS:
-                    log.warning("clip missing, using a placeholder beep", extra={"clip_id": cid, "file": str(p)})
-                    clips[cid] = _beep()
-                    placeholders.add(cid)
-            except Exception:
-                log.warning("clip unreadable", extra={"clip_id": cid}, exc_info=True)
-                if cid in REQUIRED_CLIPS:
-                    clips[cid] = _beep()
-                    placeholders.add(cid)
+            elif cid in DISCLOSURE_CLIPS:
+                log.warning("clip missing, using a placeholder beep", extra={"clip_id": cid, "file": str(p)})
+                clips[cid] = _beep()
+                placeholders.add(cid)
+            else:
+                log.warning("clip missing, skipped", extra={"clip_id": cid, "file": str(p)})
         return cls(clips, placeholders)
 
     def get(self, clip_id: str) -> np.ndarray:
@@ -129,17 +97,21 @@ class ClipLibrary:
             raise ValueError(f"play() accepts only pre-rendered clip ids; unknown clip {clip_id!r}")
         return self.clips[clip_id]
 
-    def duration_s(self, clip_id: str) -> float:
-        return len(self.get(clip_id)) / SAMPLE_RATE
-
 
 # ---------------------------------------------------------------------------- provider
+
+OutKind = Literal["tone", "clip", "user"]   # automated DTMF / disclosure clip / user keypad DTMF
+
 
 @dataclass
 class _Out:
     frame: np.ndarray
-    tap: bool                      # goes to Listen-in (our automated audio)
+    kind: OutKind
     done: asyncio.Future | None = None
+
+    @property
+    def tap(self) -> bool:          # goes to Listen-in: our automated audio, never the user's keys
+        return self.kind != "user"
 
 
 @dataclass
@@ -147,7 +119,7 @@ class _Call:
     handle: CallHandle
     ws: object
     inbound: asyncio.Queue = field(default_factory=asyncio.Queue)
-    auto_q: deque = field(default_factory=deque)
+    out_q: deque = field(default_factory=deque)     # tones + clips in order; mixed with mic_q
     mic_q: deque = field(default_factory=lambda: deque(maxlen=MIC_BACKLOG_FRAMES))
     wake: asyncio.Event = field(default_factory=asyncio.Event)
     stream_id: str = ""
@@ -185,11 +157,18 @@ class MockIVRProvider:
                 ws = await websockets.connect(self.ws_url, open_timeout=5, max_size=2**20)
         except Exception as e:
             raise DialError(f"cannot reach the IVR sandbox at {self.ws_url}: {e.__class__.__name__}") from e
+        try:
+            await ws.send(json.dumps({"event": "dial", "to": number.e164, "tree": helpline.sandbox_tree,
+                                      "scenario": scenario or {}}))
+        except Exception as e:
+            try:
+                await ws.close()
+            except Exception:
+                pass
+            raise DialError(f"cannot send dial to the IVR sandbox: {e.__class__.__name__}") from e
         handle = CallHandle(call_id=str(uuid.uuid4()), helpline_id=helpline_id, number_id=number_id)
         c = _Call(handle=handle, ws=ws)
         self._calls[handle.call_id] = c
-        await ws.send(json.dumps({"event": "dial", "to": number.e164, "tree": helpline.sandbox_tree,
-                                  "scenario": scenario or {}}))
         c.tasks = [asyncio.create_task(self._reader(c)), asyncio.create_task(self._writer(c))]
         log.info("dialed", extra={"provider_call": handle.call_id, "tree": helpline.sandbox_tree})
         return handle
@@ -202,45 +181,52 @@ class MockIVRProvider:
 
     # -- inbound -----------------------------------------------------------------
     async def _reader(self, c: _Call) -> None:
-        q = c.inbound
         try:
             async for raw in c.ws:
                 if isinstance(raw, (bytes, bytearray)):
                     continue
                 try:
-                    msg = json.loads(raw)
-                except ValueError:
-                    continue
-                ev = msg.get("event")
-                if ev == "media":
-                    payload = (msg.get("media") or {}).get("payload")
-                    if not payload:
-                        continue
-                    pcm = ulaw_decode(base64.b64decode(payload))
-                    for i in range(0, len(pcm) - FRAME_SAMPLES + 1, FRAME_SAMPLES):
-                        q.put_nowait(pcm[i:i + FRAME_SAMPLES].copy())
-                elif ev == "caption":
-                    q.put_nowait(ProviderEvent("caption", {"text": msg.get("text") or "",
-                                                           "lang": msg.get("lang") or "hi"}))
-                elif ev == "ringing":
-                    q.put_nowait(ProviderEvent("ringing"))
-                elif ev == "start":
-                    c.stream_id = msg.get("streamId") or ""
-                    q.put_nowait(ProviderEvent("answered", {"stream_id": c.stream_id}))
-                elif ev == "stop":
-                    reason = msg.get("reason") or "hangup"
-                    kind = {"dropped": "dropped", "busy": "busy"}.get(reason, "ended")
-                    c.ended_sent = True
-                    q.put_nowait(ProviderEvent(kind, {"reason": reason}))
-                    break
+                    if self._on_message(c, raw):
+                        break
+                except Exception as e:      # one malformed message must not end the call
+                    log.warning("malformed sandbox message skipped", extra={"err": e.__class__.__name__})
         except Exception as e:
             log.info("sandbox stream closed", extra={"err": e.__class__.__name__})
         finally:
             if not c.ended_sent:
                 c.ended_sent = True
-                q.put_nowait(ProviderEvent("ended", {"reason": "connection_lost"}))
-            q.put_nowait(None)
+                c.inbound.put_nowait(ProviderEvent("ended", {"reason": "connection_lost"}))
+            c.inbound.put_nowait(None)
             await self._close(c)
+
+    def _on_message(self, c: _Call, raw: str) -> bool:
+        """Handle one sandbox text frame. True when the call is over (`stop`)."""
+        q = c.inbound
+        msg = json.loads(raw)
+        if not isinstance(msg, dict):
+            raise ValueError("not a JSON object")
+        ev = msg.get("event")
+        if ev == "media":
+            payload = (msg.get("media") or {}).get("payload")
+            if payload:
+                pcm = ulaw_decode(base64.b64decode(payload, validate=True))
+                for i in range(0, len(pcm) - FRAME_SAMPLES + 1, FRAME_SAMPLES):
+                    q.put_nowait(pcm[i:i + FRAME_SAMPLES].copy())
+        elif ev == "caption":
+            q.put_nowait(ProviderEvent("caption", {"text": msg.get("text") or "",
+                                                   "lang": msg.get("lang") or "hi"}))
+        elif ev == "ringing":
+            q.put_nowait(ProviderEvent("ringing"))
+        elif ev == "start":
+            c.stream_id = msg.get("streamId") or ""
+            q.put_nowait(ProviderEvent("answered", {"stream_id": c.stream_id}))
+        elif ev == "stop":
+            reason = msg.get("reason") or "hangup"
+            kind = {"dropped": "dropped", "busy": "busy"}.get(reason, "ended")
+            c.ended_sent = True
+            q.put_nowait(ProviderEvent(kind, {"reason": reason}))
+            return True
+        return False
 
     async def stream(self, call: CallHandle) -> AsyncIterator[np.ndarray | ProviderEvent]:
         q = self._c(call).inbound
@@ -250,18 +236,6 @@ class MockIVRProvider:
                 return
             yield item
 
-    async def audio_in(self, call: CallHandle) -> AsyncIterator[np.ndarray]:
-        """Frames only (use stream() to keep captions ordered with audio)."""
-        async for item in self.stream(call):
-            if isinstance(item, np.ndarray):
-                yield item
-
-    async def events(self, call: CallHandle) -> AsyncIterator[ProviderEvent]:
-        """Events only (use stream() to keep captions ordered with audio)."""
-        async for item in self.stream(call):
-            if isinstance(item, ProviderEvent):
-                yield item
-
     # -- outbound ----------------------------------------------------------------
     async def _writer(self, c: _Call) -> None:
         loop = asyncio.get_running_loop()
@@ -269,12 +243,12 @@ class MockIVRProvider:
         next_t = loop.time()
         try:
             while not c.closed:
-                if not c.auto_q and not c.mic_q:
+                if not c.out_q and not c.mic_q:
                     c.wake.clear()
                     await c.wake.wait()
                     next_t = loop.time()
                     continue
-                out: _Out | None = c.auto_q.popleft() if c.auto_q else None
+                out: _Out | None = c.out_q.popleft() if c.out_q else None
                 mic = c.mic_q.popleft() if c.mic_q else None
                 if out is not None and mic is not None:
                     frame = np.clip(out.frame.astype(np.int32) + mic.astype(np.int32), -32768, 32767).astype(np.int16)
@@ -301,35 +275,42 @@ class MockIVRProvider:
             if not c.closed:
                 log.info("sandbox writer stopped", extra={"err": e.__class__.__name__})
         finally:
-            self._resolve_pending(c)
+            self._drop(c, ("tone", "clip", "user"))
 
-    def _resolve_pending(self, c: _Call) -> None:
-        for o in c.auto_q:
-            if o.done is not None and not o.done.done():
-                o.done.set_result(None)
-        c.auto_q.clear()
+    @staticmethod
+    def _drop(c: _Call, kinds: tuple[OutKind, ...]) -> None:
+        """Remove queued frames of these kinds; resolve their completion futures."""
+        keep: deque = deque()
+        for o in c.out_q:
+            if o.kind in kinds:
+                if o.done is not None and not o.done.done():
+                    o.done.set_result(None)
+            else:
+                keep.append(o)
+        c.out_q = keep
 
-    def _enqueue(self, c: _Call, frames: list[np.ndarray], tap: bool) -> asyncio.Future | None:
+    def _enqueue(self, c: _Call, frames: list[np.ndarray], kind: OutKind) -> asyncio.Future | None:
         if c.closed or not frames:
             return None
         fut = asyncio.get_running_loop().create_future()
         for i, f in enumerate(frames):
-            c.auto_q.append(_Out(f, tap, fut if i == len(frames) - 1 else None))
+            c.out_q.append(_Out(f, kind, fut if i == len(frames) - 1 else None))
         c.wake.set()
         return fut
 
     async def send_dtmf(self, call: CallHandle, digits: str) -> None:
         """In-band tones. Call only through GuardedProvider. A user keypad send sets
-        call.meta["dtmf_private"]: those tones are kept out of Listen-in (never echoed)."""
+        call.meta["dtmf_private"]: those tones are kept out of Listen-in (never echoed)
+        and are never dropped by clear_automation()."""
         c = self._c(call)
-        frames = dtmf.tone_frames(digits)
-        self._enqueue(c, list(frames), tap=not call.meta.get("dtmf_private", False))
+        kind: OutKind = "user" if call.meta.get("dtmf_private", False) else "tone"
+        self._enqueue(c, list(dtmf.tone_frames(digits)), kind)
 
     async def play(self, call: CallHandle, clip_id: str) -> None:
-        """Play a pre-rendered clip; returns when its last frame has been sent."""
+        """Play a pre-rendered clip; returns when its last frame has been sent (or dropped)."""
         pcm = self.clips.get(clip_id)          # raises for anything not pre-rendered
         c = self._c(call)
-        fut = self._enqueue(c, frames_of(pcm), tap=True)
+        fut = self._enqueue(c, frames_of(pcm), "clip")
         if fut is not None:
             await fut
 
@@ -341,10 +322,10 @@ class MockIVRProvider:
             c.mic_q.append(f)
         c.wake.set()
 
-    def clear_automation(self, call: CallHandle) -> None:
+    def clear_automation(self, call: CallHandle, *, tones_only: bool = False) -> None:
         c = self._calls.get(call.call_id)
         if c is not None:
-            self._resolve_pending(c)
+            self._drop(c, ("tone",) if tones_only else ("tone", "clip"))
 
     def set_outbound_tap(self, call: CallHandle, tap: Callable[[np.ndarray], None] | None) -> None:
         self._c(call).tap = tap
@@ -371,7 +352,7 @@ class MockIVRProvider:
             return
         c.closed = True
         c.wake.set()
-        self._resolve_pending(c)
+        self._drop(c, ("tone", "clip", "user"))
         try:
             await c.ws.close()
         except Exception:
@@ -382,11 +363,7 @@ class MockIVRProvider:
             c.inbound.put_nowait(None)
 
     def forget(self, call: CallHandle) -> None:
-        """Drop a finished call's bookkeeping (the session calls this at the end)."""
+        """Drop a finished call's bookkeeping (the session calls this after hangup)."""
         c = self._calls.get(call.call_id)
         if c is not None and c.closed:
             self._calls.pop(call.call_id, None)
-
-    async def aclose(self) -> None:
-        for c in list(self._calls.values()):
-            await self.hangup(c.handle)

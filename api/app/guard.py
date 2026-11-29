@@ -16,7 +16,9 @@ above except the charset check, and is never logged.
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Literal, Protocol
+from typing import Any, Callable, Literal
+
+from .providers.base import TelephonyProvider
 
 log = logging.getLogger("guard")
 
@@ -29,26 +31,14 @@ class DtmfGuardError(Exception):
     pass
 
 
-class _DtmfSink(Protocol):
-    async def send_dtmf(self, call: Any, digits: str) -> None: ...
-
-
 class GuardedProvider:
-    def __init__(self, provider: _DtmfSink, get_state: Callable[[], str],
+    def __init__(self, provider: TelephonyProvider, get_state: Callable[[], str],
                  get_prompt_options: Callable[[], set[str]]) -> None:
         self._provider = provider
         self._get_state = get_state
         self._get_prompt_options = get_prompt_options
         self._sent_this_prompt = 0
         self.rejected = 0   # count of refused automated sends (for tests / metrics)
-
-    @property
-    def provider(self) -> _DtmfSink:
-        return self._provider
-
-    @property
-    def sent_this_prompt(self) -> int:
-        return self._sent_this_prompt
 
     def on_new_prompt(self) -> None:
         """Reset the per-prompt counter. The session calls this at every new IVR prompt."""

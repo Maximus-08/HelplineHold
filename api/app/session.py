@@ -7,6 +7,9 @@ LongSilence / MusicStart / MusicEnd. Captions (the transcript stand-in) are buff
 attached to the current/next speech segment. Decisions:
   - caption arrival: auth phrase -> AUTH_WALL at once (never wait for the prompt to end);
     hold phrase -> HOLD; menu options while in HOLD -> NAVIGATING;
+  - AUTH_WALL resumes on auth_done, or on a non-auth prompt only after the user typed at
+    least one keypad digit in this AUTH_WALL (otherwise it stays: fail safe);
+  - music (analyzer.in_music) while NAVIGATING -> HOLD, also when it began in another state;
   - SpeechHead: fingerprint match (repeat filter in HOLD; "heard before?" for the human score);
   - SpeechEnd (>= 700 ms trailing silence): human score; in NAVIGATING choose + press;
   - LongSilence: re-score a question-like segment with the question+silence bonus.
@@ -34,7 +37,7 @@ from .detectors import loop as loop_mod
 from .directory import Goal, Helpline, Number
 from .events import EventBus
 from .g711 import SAMPLE_RATE
-from .providers.base import CallHandle, ProviderEvent
+from .providers.base import DISCLOSURE_CLIPS, CallHandle, ProviderEvent, TelephonyProvider
 
 log = logging.getLogger("session")
 
@@ -43,7 +46,7 @@ DIALING, NAVIGATING, HOLD, AUTH_WALL, HANDOFF, TAKEOVER, ENDED, FAILED = (
 TERMINAL = frozenset({ENDED, FAILED})
 KEYPAD_STATES = frozenset({AUTH_WALL, TAKEOVER, HANDOFF})
 MIC_STATES = frozenset({HANDOFF, TAKEOVER})
-DISCLOSURE_CLIPS = ("disclosure_hi", "disclosure_en")
+DISCLOSURE_STATES = frozenset({NAVIGATING, HOLD, HANDOFF})   # the disclosure stops in any other state
 LISTEN_CHUNK_FRAMES = 5           # 100 ms binary frames to Listen-in clients
 HELD_CAPTION_TIMEOUT_S = 4.0      # flush a held HOLD caption if no segment claims it
 SNIPPET = 80
@@ -85,10 +88,7 @@ class Segment:
 
 
 def _same_text(a: str, b: str) -> bool:
-    try:
-        return loop_mod.normalize_prompt(a) == loop_mod.normalize_prompt(b)
-    except Exception:
-        return a.strip().lower() == b.strip().lower()
+    return loop_mod.normalize_prompt(a) == loop_mod.normalize_prompt(b)
 
 
 def _snip(text: str | None) -> str:
@@ -98,7 +98,7 @@ def _snip(text: str | None) -> str:
 
 class CallSession:
     def __init__(self, *, call_id: str, client_id: str, helpline: Helpline, number: Number, goal: Goal,
-                 provider: Any, settings: Settings, modes: dict | None = None,
+                 provider: TelephonyProvider, settings: Settings, modes: dict | None = None,
                  pricing: Pricing = DEFAULT_PRICING,
                  analyzer_factory: Callable[[], Any] | None = None,
                  store_factory: Callable[[], Any] | None = None,
@@ -138,6 +138,8 @@ class CallSession:
         self._last_seg: tuple[Segment, str | None] | None = None
         self._last_seg_rescored = False
         self._auth_prev: str | None = None
+        self._auth_typed = False                # user keypad input seen in this AUTH_WALL
+        self._music_held = False                # this music run already put (or kept) us in HOLD
         self._human_detected = False
         self._mic_open = False
         self._disclosure_task: asyncio.Task | None = None
@@ -161,14 +163,12 @@ class CallSession:
         self._listen_buf: list[np.ndarray] = []
         self._tasks: set[asyncio.Task] = set()
         self._main: asyncio.Task | None = None
+        self.ended_at: float | None = None      # time.monotonic() at ENDED/FAILED (for pruning)
 
     # ------------------------------------------------------------------ helpers
     def _t(self) -> float:
         if self.analyzer is not None:
-            try:
-                return self._t_offset + float(self.analyzer.t)
-            except Exception:
-                pass
+            return self._t_offset + float(self.analyzer.t)
         return self._t_offset
 
     @property
@@ -232,14 +232,11 @@ class CallSession:
         return self._main
 
     async def run(self) -> None:
-        cap_task = asyncio.create_task(self._cap_timer())
+        timers = [asyncio.create_task(self._cap_timer()), asyncio.create_task(self._abandon_watch())]
         try:
-            try:
-                if not self.number.open_at():
-                    self.emit("alert", kind="off_hours",
-                              message=f"This line is usually open {self.number.hours} (IST). It may not answer now.")
-            except Exception:
-                pass
+            if not self.number.open_at():
+                self.emit("alert", kind="off_hours",
+                          message=f"This line is usually open {self.number.hours} (IST). It may not answer now.")
             if await self._dial_loop():
                 await self._consume()
         except asyncio.CancelledError:
@@ -250,8 +247,7 @@ class CallSession:
                 self.emit("error", message=f"internal error: {e.__class__.__name__}")
                 await self._finish(FAILED, "internal error", "failed")
         finally:
-            cap_task.cancel()
-            for t in list(self._tasks):
+            for t in timers + list(self._tasks):
                 t.cancel()
             if not self.terminal:
                 await self._finish(ENDED, "call stream closed", None)
@@ -260,36 +256,34 @@ class CallSession:
                     await self.provider.hangup(self.handle)
                 except Exception:
                     pass
-                forget = getattr(self.provider, "forget", None)
-                if forget:
-                    forget(self.handle)
+                self.provider.forget(self.handle)
 
     async def _dial_loop(self) -> bool:
         delays = list(self.settings.retry_delays_s)
         attempts = 1 + len(delays)
         last = "no answer"
+        tries = 0
         for i in range(attempts):
             if self.terminal:
                 return False
             if i > 0:
+                if self.state == TAKEOVER:
+                    break                       # the user is in control: no automatic retries
                 log.info("dial retry", extra={"call_id": self.call_id, "attempt": i + 1, "after": last})
                 await asyncio.sleep(self.settings.wall(delays[i - 1]))
                 if self.terminal:
                     return False
+                if self.state == TAKEOVER:
+                    break
+            tries += 1
             try:
-                try:
-                    handle = await self.provider.dial(self.helpline.id, self.number.id, scenario=self.scenario)
-                except TypeError:
-                    handle = await self.provider.dial(self.helpline.id, self.number.id)
+                handle = await self.provider.dial(self.helpline.id, self.number.id, scenario=self.scenario)
             except Exception as e:
                 last = f"unreachable ({e.__class__.__name__})"
                 log.warning("dial failed", extra={"call_id": self.call_id, "err": str(e)})
                 continue
             self.handle = handle
-            try:
-                self.provider.set_outbound_tap(handle, self._on_outbound)
-            except Exception:
-                pass
+            self.provider.set_outbound_tap(handle, self._on_outbound)
             self._stream = self.provider.stream(handle).__aiter__()
             result = await self._await_answer()
             if result == "answered":
@@ -302,8 +296,12 @@ class CallSession:
                 await self.provider.hangup(handle)
             except Exception:
                 pass
+            self.provider.forget(handle)
         if not self.terminal:
-            await self._finish(FAILED, f"{last} after {attempts} tries", "failed")
+            if self.state == TAKEOVER:
+                await self._finish(FAILED, f"{last}; no retry after Take over", "failed")
+            else:
+                await self._finish(FAILED, f"{last} after {tries} tries", "failed")
         return False
 
     async def _await_answer(self) -> str:
@@ -320,7 +318,7 @@ class CallSession:
                         return "answered"
                     if item.kind == "busy":
                         return "busy"
-                    if item.kind in ("ended", "dropped", "no_answer"):
+                    if item.kind in ("ended", "dropped"):
                         return "ended" if self.terminal else "no answer"
                     if item.kind == "ringing":
                         log.info("ringing", extra={"call_id": self.call_id})
@@ -349,6 +347,19 @@ class CallSession:
             else:
                 await self.handle_frame(item)
 
+    async def _abandon_watch(self) -> None:
+        """Hang up if no WebSocket client has been connected for abandon_grace_s (÷ SIM_SPEED).
+        A reconnect within the grace period keeps the call alive."""
+        grace = self.settings.wall(self.settings.abandon_grace_s)
+        while not self.terminal:
+            alone = self.bus.alone_since
+            left = grace if alone is None else grace - (time.monotonic() - alone)
+            if alone is not None and left <= 0:
+                log.info("no client connected; hanging up", extra={"call_id": self.call_id, "state": self.state})
+                await self.hangup("user left")
+                return
+            await asyncio.sleep(min(max(left, 0.01), 1.0))
+
     async def _cap_timer(self) -> None:
         s = self.settings
         await asyncio.sleep(s.wall(s.cap_warning_s))
@@ -374,6 +385,7 @@ class CallSession:
         if self.terminal:
             return
         self._mic_open = False
+        self.ended_at = time.monotonic()
         self._transition(state, reason)
         duration = self._t() if self._answered else (time.time() - self.started_wall) * self.settings.sim_speed
         hold_s = self._hold_total
@@ -429,9 +441,27 @@ class CallSession:
         if now - self._last_cost_t >= self.settings.cost_update_every_s:
             self._emit_cost()
         if self._pending and self._seg is None:
-            stale = [c for c in self._pending if not c.emitted and now - c.t >= HELD_CAPTION_TIMEOUT_S]
-            for c in stale:
-                self._emit_caption(c, repeat=False)
+            # A caption no segment claimed within the timeout is shown and then dropped, so it
+            # can never be merged into the next prompt (and widen its guard options).
+            fresh = []
+            for c in self._pending:
+                if now - c.t >= HELD_CAPTION_TIMEOUT_S:
+                    self._emit_caption(c, repeat=False)
+                else:
+                    fresh.append(c)
+            self._pending = fresh
+        self._check_music()
+
+    def _check_music(self) -> None:
+        """MusicStart is an edge event: music that began while we were not NAVIGATING (e.g. in
+        AUTH_WALL) still means hold once we are back in NAVIGATING. A music run that already
+        had us in HOLD does not pull a new menu (HOLD -> NAVIGATING) back into HOLD."""
+        if self.analyzer is None or not self.analyzer.in_music:
+            self._music_held = False
+        elif self.state == HOLD:
+            self._music_held = True
+        elif self.state == NAVIGATING and not self._music_held:
+            self._enter_hold("hold music")
 
     async def _on_audio_event(self, ev: Any) -> None:
         kind = type(ev).__name__
@@ -474,7 +504,14 @@ class CallSession:
                 self._enter_auth_wall(auth.phrase or "auth", text)
             return
         if self.state == AUTH_WALL:
-            self._resume_from_auth("a non-auth prompt followed")
+            # Two-clip auth prompts ("Enter your TPIN." then "To speak to an executive, press 9")
+            # must not hand the keys back while the user is typing: resume on a non-auth prompt
+            # only after the user typed at least one digit here; otherwise wait for auth_done.
+            if self._auth_typed:
+                self._resume_from_auth("a non-auth prompt followed")
+            else:
+                log.info("non-auth prompt in AUTH_WALL before any keypad input; staying",
+                         extra={"call_id": self.call_id})
 
         if self.state == NAVIGATING and lexicon.detect_hold_phrase(text).matched:
             self._enter_hold(f"hold phrase: {lexicon.detect_hold_phrase(text).phrase}")
@@ -623,10 +660,7 @@ class CallSession:
                                                                   "state": self.state})
             return False
         self.menu_steps += 1
-        try:
-            fp = loop_mod.prompt_fingerprint(text)
-        except Exception:
-            fp = text
+        fp = loop_mod.prompt_fingerprint(text)
         self._path.append(PathStep(prompt_fp=fp, head_pcm=seg.head_pcm, digit=digit, label=label))
         log.info("menu_step", extra={"call_id": self.call_id, "digit": digit, "option": label, "why": reason})
         self.emit("menu_step", prompt_snippet=_snip(text), digit=digit, option_label=label or "", reason=reason)
@@ -640,10 +674,7 @@ class CallSession:
             self._replay = None
             return False
         step = self._replay[self._replay_i]
-        try:
-            fp = loop_mod.prompt_fingerprint(text)
-        except Exception:
-            fp = text
+        fp = loop_mod.prompt_fingerprint(text)
         ok = fp == step.prompt_fp
         if ok and step.head_pcm is not None and seg.head_pcm is not None:
             try:
@@ -671,10 +702,9 @@ class CallSession:
 
     def _enter_auth_wall(self, phrase: str, text: str) -> None:
         self._auth_prev = self.state
-        try:
-            self.provider.clear_automation(self.handle)
-        except Exception:
-            pass
+        self._auth_typed = False
+        self._cancel_disclosure()
+        self.provider.clear_automation(self.handle)
         self._transition(AUTH_WALL, f"auth phrase: {phrase}")
         self.emit("auth_wall", phrase=phrase, prompt_snippet=_snip(text))
 
@@ -683,16 +713,23 @@ class CallSession:
             return
         prev = self._auth_prev if self._auth_prev in (NAVIGATING, HOLD) else NAVIGATING
         self._auth_prev = None
+        self._auth_typed = False
         self._transition(prev, f"resume after auth: {why}")
+        self._check_music()
 
     async def _play_disclosure(self) -> None:
         if self.handle is None:
             return
         for clip in DISCLOSURE_CLIPS:
-            if self.terminal:
+            if self.state not in DISCLOSURE_STATES:     # Take over / AUTH_WALL / ended: stop
                 return
             await self.provider.play(self.handle, clip)
         log.info("disclosure played", extra={"call_id": self.call_id})
+
+    def _cancel_disclosure(self) -> None:
+        """Stop a disclosure in progress (Take over, AUTH_WALL). Never called in HANDOFF."""
+        if self._disclosure_task is not None and not self._disclosure_task.done():
+            self._disclosure_task.cancel()
 
     def _start_disclosure(self) -> asyncio.Task:
         if self._disclosure_task is None or self._disclosure_task.done():
@@ -702,6 +739,9 @@ class CallSession:
     async def _handoff(self, hs: Any) -> None:
         self._human_detected = True
         self._transition(HANDOFF, f"human score {float(hs.score):.2f}: " + ", ".join(hs.reasons))
+        # an automated press still queued (e.g. behind a possible-human disclosure) must not
+        # reach the agent; the disclosure clip itself keeps playing
+        self.provider.clear_automation(self.handle, tones_only=True)
         task = self._start_disclosure()
 
         async def bridge_after() -> None:
@@ -728,7 +768,7 @@ class CallSession:
             if self.state == HOLD and await self._redial():
                 return
             await self._finish(ENDED, "call dropped", "dropped")
-        elif ev.kind in ("ended", "busy", "no_answer"):
+        elif ev.kind in ("ended", "busy"):
             reason = str(ev.data.get("reason") or ev.kind)
             if reason == "no_input":
                 self.emit("alert", kind="no_input", message="The IVR hung up waiting for input.")
@@ -749,6 +789,7 @@ class CallSession:
         self.analyzer = None
         self._seg = None
         self._pending = []
+        self._path = []                         # the replay re-records the path it presses
         self._replay = list(path) or None
         self._replay_i = 0
         # the chaos drop knob simulates one drop; the redialed call must not drop again
@@ -757,9 +798,7 @@ class CallSession:
         old = self.handle
         self._transition(DIALING, "call dropped during HOLD: redialing with the cached path")
         if old is not None:
-            forget = getattr(self.provider, "forget", None)
-            if forget:
-                forget(old)
+            self.provider.forget(old)
         return await self._dial_loop() or self.terminal
 
     # ------------------------------------------------------------------ client commands
@@ -769,18 +808,16 @@ class CallSession:
         if self.state == HANDOFF:
             self._mic_open = True
             return
+        self._cancel_disclosure()
         if self.handle is not None:
-            try:
-                self.provider.clear_automation(self.handle)
-            except Exception:
-                pass
+            self.provider.clear_automation(self.handle)
         self._transition(TAKEOVER, reason)
         self._mic_open = True
 
-    async def hangup(self) -> None:
+    async def hangup(self, reason: str = "user hung up") -> None:
         if self.terminal:
             return
-        await self._finish(ENDED, "user hung up", "hangup")
+        await self._finish(ENDED, reason, "hangup")
         if self.handle is not None:
             try:
                 await self.provider.hangup(self.handle)
@@ -807,6 +844,8 @@ class CallSession:
         finally:
             self.handle.meta["dtmf_private"] = False
             digits = None  # noqa: F841 - drop the reference
+        if self.state == AUTH_WALL:
+            self._auth_typed = True
         log.info("keypad input sent (redacted)", extra={"call_id": self.call_id, "count": count})
         self.emit("dtmf_sent", by="user", redacted=True, count=count)
         return None

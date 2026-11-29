@@ -33,7 +33,7 @@ def test_pure_ulaw_silence_no_events():
     a = AudioAnalyzer()
     frame = ulaw_decode(silence_frame())
     evs = [e for _ in range(500) for e in a.push(frame)]
-    assert evs == [] and not a.in_speech and not a.in_music
+    assert evs == [] and not a.in_music
     assert a.t == pytest.approx(10.0)
 
 

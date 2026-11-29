@@ -4,7 +4,6 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-import test_core_helpers  # noqa: F401  (puts api/ on sys.path)
 from app.dtmf import DTMF_FREQS, tone_frames
 
 

@@ -29,6 +29,8 @@ class FakeProvider:
         self.played: list[str] = []
         self.mic_frames = 0
         self.cleared = 0
+        self.cleared_tones_only = 0
+        self.forgotten: list[str] = []
         self.hung_up = 0
         self.dials = 0
         self.queues: dict[str, asyncio.Queue] = {}
@@ -60,8 +62,14 @@ class FakeProvider:
     async def send_audio(self, call, pcm):
         self.mic_frames += 1
 
-    def clear_automation(self, call):
-        self.cleared += 1
+    def clear_automation(self, call, *, tones_only=False):
+        if tones_only:
+            self.cleared_tones_only += 1
+        else:
+            self.cleared += 1
+
+    def forget(self, call):
+        self.forgotten.append(call.call_id)
 
     def set_outbound_tap(self, call, tap):
         self.tap = tap
@@ -83,7 +91,6 @@ class FakeAnalyzer:
         self._t = 0.0
         self.next: list = []
         self.in_music = False
-        self.in_speech = False
 
     @property
     def t(self) -> float:
@@ -118,13 +125,16 @@ def pcm_tag(n: int, seconds: float = 1.5) -> np.ndarray:
 
 
 def make_session(helpline_id: str = "airline_refund_demo", goal: str | None = None,
-                 provider: FakeProvider | None = None, sim_speed: float = 1000.0) -> tuple[CallSession, FakeProvider]:
+                 provider: FakeProvider | None = None, sim_speed: float = 1000.0,
+                 **settings) -> tuple[CallSession, FakeProvider]:
+    """settings: Settings overrides. No WebSocket client is attached here, so the abandoned-call
+    timer is off unless a test sets abandon_grace_s."""
     d = load_directory()
     h = d.get(helpline_id)
     g = h.goal(goal) if goal else h.goals[0]
     p = provider or FakeProvider()
     s = CallSession(call_id="c1", client_id="u1", helpline=h, number=h.numbers[0], goal=g, provider=p,
-                    settings=Settings(sim_speed=sim_speed), modes={"telephony": "mock"},
+                    settings=Settings(**{"sim_speed": sim_speed, "abandon_grace_s": 1e9, **settings}), modes={"telephony": "mock"},
                     analyzer_factory=FakeAnalyzer, store_factory=FakeStore)
     return s, p
 

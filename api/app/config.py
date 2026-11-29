@@ -6,7 +6,7 @@ detectors use audio time and are unaffected.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 VERSION = "0.1.0"
 
@@ -50,7 +50,9 @@ class Settings:
     cost_update_every_s: float = 5.0          # audio time
     redial_cache_ttl_s: float = 7 * 24 * 3600.0
     max_redials: int = 2
-    extra: dict = field(default_factory=dict)
+    ended_session_ttl_s: float = 10 * 60.0    # ended sessions are pruned from memory after this
+    max_active_calls: int = 5                 # across all clients
+    abandon_grace_s: float = 120.0            # no WebSocket client this long -> hang up ("user left")
 
     @property
     def sim_speed_json(self) -> int | float:
@@ -61,29 +63,10 @@ class Settings:
         return seconds / self.sim_speed
 
 
-_REAL_PROVIDER_ENV = {
-    "plivo": ("PLIVO_AUTH_ID", "PLIVO_AUTH_TOKEN", "PUBLIC_BASE_URL"),
-    "twilio": ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "PUBLIC_BASE_URL"),
-}
-
-
 def load_settings() -> Settings:
     provider = (os.environ.get("TELEPHONY_PROVIDER") or "mock").strip().lower()
-    if provider not in ("mock", "plivo", "twilio"):
-        raise ConfigError(f"TELEPHONY_PROVIDER must be mock, plivo or twilio; got {provider!r}")
-    if provider in _REAL_PROVIDER_ENV:
-        missing = [k for k in _REAL_PROVIDER_ENV[provider] if not os.environ.get(k)]
-        if missing:
-            raise ConfigError(
-                f"TELEPHONY_PROVIDER={provider} needs {', '.join(_REAL_PROVIDER_ENV[provider])} "
-                f"(missing: {', '.join(missing)}). PUBLIC_BASE_URL must be a public https URL the "
-                f"carrier can reach for webhooks and the media stream. The default build needs none "
-                f"of this: unset TELEPHONY_PROVIDER to use the mock IVR sandbox."
-            )
-        raise ConfigError(
-            f"TELEPHONY_PROVIDER={provider}: the real-provider adapter is not part of the Round 2 "
-            f"build (zero-cost rule, SPEC §3). Use TELEPHONY_PROVIDER=mock."
-        )
+    if provider != "mock":
+        raise ConfigError(f"TELEPHONY_PROVIDER={provider} is not available in this build; only mock")
     return Settings(
         telephony_provider=provider,
         sandbox_ws_url=os.environ.get("SANDBOX_WS_URL") or "ws://localhost:8100/ws/call",

@@ -50,6 +50,7 @@ class EventBus:
         self._clock = clock
         self.history: list[dict] = []
         self.subscribers: set[Subscriber] = set()
+        self.alone_since: float | None = time.monotonic()   # monotonic time the last client left
 
     def emit(self, type_: str, **fields: Any) -> dict:
         assert type_ in EVENT_TYPES, type_
@@ -67,10 +68,13 @@ class EventBus:
         sub = Subscriber()
         snap = snapshot_builder()
         self.subscribers.add(sub)
+        self.alone_since = None
         return sub, snap
 
     def unsubscribe(self, sub: Subscriber) -> None:
         self.subscribers.discard(sub)
+        if not self.subscribers and self.alone_since is None:
+            self.alone_since = time.monotonic()
 
     @property
     def any_listener(self) -> bool:

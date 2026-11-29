@@ -1,8 +1,4 @@
-"""Shared helpers for the api-core tests (no tests in this module).
-
-Importing it also puts api/ on sys.path, so `import app` works under plain `pytest`
-without a conftest (the core test files import this module first).
-"""
+"""Shared helpers for the api-core tests (no tests in this module)."""
 from __future__ import annotations
 
 import importlib.util
@@ -14,10 +10,7 @@ from pathlib import Path
 import numpy as np
 
 API_DIR = Path(__file__).resolve().parents[1]
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, str(API_DIR))
-
-REPO = Path(__file__).resolve().parents[2]
+REPO = API_DIR.parent
 SANDBOX_AUDIO = REPO / "sandbox" / "audio"
 SAMPLES = SANDBOX_AUDIO / "_samples"
 TREES = REPO / "sandbox" / "trees"

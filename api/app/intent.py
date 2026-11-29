@@ -2,13 +2,12 @@
 
 Text (Devanagari, Roman Hindi, English, mixed) -> ranked (helpline_id, goal) candidates.
 Offline: alias tables + rapidfuzz + transliteration-tolerant normalisation. No LLM in this
-build; IntentParser is the seam where one could be added later (rules stay the fallback).
+build.
 Fixtures: >= 40 phrasings across the 3 helplines, >= 90 % top-1 (tests/fixtures/intents.json).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Protocol
 
 from rapidfuzz import fuzz
 
@@ -24,12 +23,6 @@ class IntentCandidate:
     goal: str
     confidence: float          # 0..1
     matched: list[str] = field(default_factory=list)   # which aliases/synonyms fired (debug/UI)
-
-
-class IntentParser(Protocol):
-    def parse(self, text: str) -> list[IntentCandidate]:
-        """Top 3 candidates, sorted by confidence desc. Empty list if nothing matches."""
-        ...
 
 
 # Confidence model (calibrated on tests/fixtures/intents.json):
@@ -137,6 +130,7 @@ class RuleIntentParser:
         self._shared = {k for k, v in owners.items() if len(v) > 1} | set(GENERIC_SYNONYMS)
 
     def parse(self, text: str) -> list[IntentCandidate]:
+        """Top 3 candidates, sorted by confidence desc. Empty list if nothing matches."""
         t = _Text(text or "")
         if not t.norm:
             return []
@@ -149,7 +143,7 @@ class RuleIntentParser:
                     a_best, a_match = v, ph.raw
             goal_rows = []
             for gid, phrases in self._goals[h.id]:
-                g_best, g_match, g_eff = 0.0, None, 0.0
+                g_match, g_eff = None, 0.0
                 for ph in phrases:
                     v = t.hit(ph)
                     if v <= 0:
@@ -157,7 +151,7 @@ class RuleIntentParser:
                     eff = v * (SHARED_FACTOR if ph.norm in self._shared else 1.0)
                     # prefer the more specific (longer) phrase on ties
                     if eff > g_eff + 1e-9 or (abs(eff - g_eff) < 1e-9 and g_match and len(ph.norm) > len(g_match)):
-                        g_best, g_match, g_eff = v, ph.raw, eff
+                        g_match, g_eff = ph.raw, eff
                 goal_rows.append((gid, g_eff, g_match))
             for idx, (gid, g_eff, g_match) in enumerate(goal_rows):
                 if g_eff <= 0 and (a_best <= 0 or idx != 0):

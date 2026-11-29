@@ -262,3 +262,14 @@ Everything above holds. These details were settled during the build:
   `hold_seconds`. A pickup during an announcement cuts it short.
 - **Keypad privacy.** While user keypad tones are sent, the call is marked private so those tones
   are kept out of Listen-in (the digits are never played back).
+- **Limits (bug-fix pass).** `POST /api/calls` → **429** when 5 calls are already active overall
+  (the per-client 409 is checked first). A call with no WebSocket client for 120 s (÷ SIM_SPEED)
+  is hung up with reason "user left" (`state_changed` reason + `summary.outcome = "hangup"`).
+  Ended sessions are dropped from memory after 10 minutes.
+- **AUTH_WALL resume rule (tightened from SPEC §5).** Resume on `auth_done`, or on a following
+  non-auth prompt **only if the user has typed at least one keypad digit** during this AUTH_WALL.
+  Otherwise stay in AUTH_WALL (fail safe: a two-clip auth request like "Enter your TPIN." /
+  "To speak to an executive, press 9" must not let automation press 9 while the user types).
+- **Automation clearing.** Entering TAKEOVER or AUTH_WALL drops queued automated audio (tones and
+  any disclosure in progress); entering HANDOFF drops queued automated tones but lets the
+  disclosure line finish. User keypad tones are never dropped.
