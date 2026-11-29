@@ -224,7 +224,7 @@ Check: uv run --with pypdf python deck/talk/check.py
   <text x="623" y="194" font-size="38" font-weight="800" style="fill:#15803d">₹16.50 (−47 %)</text>
   <text x="280" y="262" font-size="28">↑ STT ₹2.82</text>
 </svg>
-<p>Measured in one run of the real stack: <b>44 % fewer</b> seconds transcribed.</p>
+<p>Measured in one run of the real stack: <b>53 % fewer</b> seconds transcribed.</p>
 <p class="src">Assumed 36-minute call (5 min menus, 30 min hold, 1 min pickup) on Plivo ₹0.38/min + Sarvam ₹0.49/min; arithmetic in the Appendix (SPEC §8d).[S15][S17]</p>
 </div>
 
@@ -406,8 +406,8 @@ States: INTAKE → CONFIRM → DIALING → NAVIGATING ⇄ HOLD → AUTH_WALL →
 | Unit tests | 406 api tests (guard, lexicons, intent, chooser, detectors on the sandbox's real audio, state machine, REST/WS) + 87 sandbox tests (trees, DTMF decoding, call protocol, agent tab, OTP redaction) |
 | OTP in logs | CI greps every container log for the OTP the test typed: it must appear zero times |
 | Human detection, airline run | Greeting scored 0.80 (threshold 0.7): new audio (+0.3), greeting "namaste" (+0.3), after hold (+0.2) → HANDOFF |
-| Repeat filter, same run | 2 repeated hold announcements skipped without transcription; 44 % fewer audio seconds transcribed |
-| Prompt audio | IVR prompts are pre-rendered at build time with espeak-ng: the 13.6 s main menu renders in 21 ms, so a call has no TTS latency |
+| Repeat filter, same run | 2 repeated hold announcements skipped without transcription; 53 % fewer audio seconds transcribed |
+| Prompt audio | IVR prompts are pre-rendered at build time with Kokoro-82M neural TTS: the 10.8 s main menu renders in 3.8 s on a laptop CPU, so a call has no TTS latency |
 
 ---
 
@@ -509,7 +509,7 @@ What the Round 2 build runs on: ₹0, no keys, no card.
 | Voice intake | Chrome Web Speech API (hi-IN) | Free | Reliable only in Chrome; may need internet; Firefox off, Safari needs Siri | Text box, always visible |
 | Voice activity | Silero VAD (ONNX, ~2 MB, committed) | MIT | Low once vendored | Energy + spectral-flatness heuristic |
 | IVR transcripts | Sandbox captions (stand-in for a perfect STT); optional local faster-whisper profile | Free / MIT | faster-whisper small: Hindi WER 38.4 on FLEURS; adds GBs | Caption mode is the default |
-| IVR prompts | Pre-rendered with espeak-ng at build time (13.6 s main menu in 21 ms) | GPL-3.0, build tool only | None at call time | Team recordings |
+| IVR prompts | Pre-rendered with Kokoro-82M at build time (10.8 s main menu in 3.8 s on CPU) | Apache-2.0 weights; espeak-ng phonemizer GPL-3.0, build tool only | None at call time | Team recordings |
 | Wispr Flow | Team's dictation tool while building [confirm]; not a runtime dependency | n/a | API access is by approval ("exclusive access") | Runtime STT stays as above |
 
 ---
@@ -566,7 +566,7 @@ Assumed call: 5 min of menus, 30 min on hold (a 15 s announcement every 30 s), 1
 | Carrier: Twilio to an Indian landline ($0.0699 + $0.0044) | $2.67 | $2.67, unchanged |
 | **Total on Plivo + Sarvam** | **₹31.32** | **₹16.50 (−47 %)** |
 
-<p class="note">The hold pause saves STT and LLM spend, not carrier minutes. Carrier minutes are billed for the whole call and become the largest line once the filter is on. Next lever: use "press 2 for a callback" menus, so the agent hangs up and waits for the company to call back. Measured in one real (simulated-network) airline run: 2 repeated hold announcements skipped and 44 % fewer audio seconds transcribed than naive streaming.</p>
+<p class="note">The hold pause saves STT and LLM spend, not carrier minutes. Carrier minutes are billed for the whole call and become the largest line once the filter is on. Next lever: use "press 2 for a callback" menus, so the agent hangs up and waits for the company to call back. Measured in one real (simulated-network) airline run: 2 repeated hold announcements skipped and 53 % fewer audio seconds transcribed than naive streaming.</p>
 
 ---
 

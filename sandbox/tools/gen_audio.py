@@ -4,12 +4,28 @@
     sandbox/.venv/bin/python sandbox/tools/gen_audio.py            # everything
     sandbox/.venv/bin/python sandbox/tools/gen_audio.py --samples  # only audio/_samples
 
-Pipeline per clip: espeak-ng (voice from the tree's `voices` hint, ~150 wpm, text = `tts`)
+Pipeline per clip: Kokoro-82M neural TTS (text = the clip's `tts`, speed 1.0, 24 kHz)
 -> 8 kHz mono (polyphase resample) -> trim leading/trailing silence -> squeeze inner pauses
-to < 500 ms -> peak-normalise to -3 dBFS -> PCM16 WAV.
+to < 500 ms -> peak-normalise to -3 dBFS -> PCM16 WAV. Everything is pre-rendered and
+committed: nothing synthesises speech at call time.
 
-espeak-ng runs locally if it is on PATH, otherwise inside a throwaway python:3.12-slim
-container (apt-get install espeak-ng). Needs numpy + scipy on the host side (the dev venv).
+Kokoro runs in Docker: the image hha-kokoro:0.9.4 (sandbox/tools/Dockerfile.kokoro, pinned
+torch 2.8.0 CPU + kokoro 0.9.4) is built on the first run if it is missing (a few minutes,
+once). The model (hexgrad/Kokoro-82M, ~330 MB, Apache-2.0, ungated) is downloaded on first
+use into sandbox/tools/.hf-cache (gitignored), mounted as HF_HOME. espeak-ng is inside that
+image as Kokoro's Hindi grapheme-to-phoneme step; it is a build-time tool only. The host side
+needs numpy + scipy (the dev venv). A full run takes a few minutes on CPU.
+
+Voices (Kokoro names; listen and change freely):
+  - per tree: the `voices` block in sandbox/trees/<tree>.yaml (`ivr`, `agent` for agent_* clips)
+      airline_refund ivr hf_beta, agent hf_alpha ("Priya")
+      credit_card    ivr hf_alpha, agent hm_psi ("Rahul")
+      pf_transfer    ivr hm_omega;  common ivr hf_beta
+  - disclosures (our assistant talking to the human agent): DISCLOSURES below,
+      disclosure_hi hm_omega, disclosure_en am_michael
+  - English tree clips (lang: en, e.g. hold_busy_en): EN_VOICE below, picked by the gender
+    of the tree's Hindi voice (hf_* -> af_heart, hm_* -> am_michael).
+Kokoro's Hindi voices are hf_alpha, hf_beta (female) and hm_omega, hm_psi (male).
 
 A human recording saved under the same file name (8 kHz mono PCM16) is a drop-in
 replacement; re-running this script overwrites it, so use --only-missing after recording.
@@ -31,6 +47,7 @@ from scipy.signal import resample_poly
 
 SANDBOX = Path(__file__).resolve().parent.parent
 REPO = SANDBOX.parent
+TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SANDBOX))
 
 from app.audio import read_wav, write_wav  # noqa: E402
@@ -39,21 +56,25 @@ from app.hold_music import HoldPlayer  # noqa: E402
 from app.trees import AUDIO_DIR, load_all  # noqa: E402
 from app import timing  # noqa: E402
 
-RATE_WPM = 150
 PEAK_DBFS = -3.0
 MAX_INNER_PAUSE_S = 0.40   # contract: < 500 ms inside a clip
 EDGE_PAD_S = 0.03
 API_ASSETS = REPO / "api" / "assets"
 
+KOKORO_IMAGE = "hha-kokoro:0.9.4"
+HF_CACHE = TOOLS / ".hf-cache"
+HINDI_VOICES = {"hf_alpha", "hf_beta", "hm_omega", "hm_psi"}
+EN_VOICE = {"f": "af_heart", "m": "am_michael"}   # English clips, by the Hindi voice's gender
+
 DISCLOSURES = {
     "disclosure_hi": {
-        "lang": "hi", "voice": "hi+m3",
+        "lang": "hi", "voice": "hm_omega",
         "tts": "नमस्ते, मैं एक ऑटोमेटेड सहायक हूँ। मैं एक ग्राहक को आपसे जोड़ रहा हूँ। कृपया एक पल रुकिए।",
         "caption": "Namaste, main ek automated sahayak hoon. Main ek grahak ko aapse jod raha hoon. "
                    "Kripya ek pal rukiye.",
     },
     "disclosure_en": {
-        "lang": "en", "voice": "en-us+m3",
+        "lang": "en", "voice": EN_VOICE["m"],
         "tts": "Hello, this is an automated assistant connecting a customer to you. One moment please.",
         "caption": "Hello, this is an automated assistant connecting a customer to you. One moment please.",
     },
@@ -61,40 +82,42 @@ DISCLOSURES = {
 
 
 def voice_for(hint: str, lang: str) -> str:
-    """Tree hints are Hindi voices (e.g. hi+f2). English clips keep the variant on en-gb."""
-    if lang == "en" and hint.split("+")[0] == "hi":
-        variant = hint.split("+", 1)[1] if "+" in hint else ""
-        return "en-gb" + (f"+{variant}" if variant else "")
-    return hint
+    """Tree voices are Kokoro Hindi voices; a tree's English clips use EN_VOICE by gender."""
+    if hint not in HINDI_VOICES:
+        raise SystemExit(f"unknown voice {hint!r}: use one of {sorted(HINDI_VOICES)}")
+    return EN_VOICE[hint[1]] if lang == "en" else hint
 
 
-# ---------------------------------------------------------------- espeak-ng
-def synth_all(jobs: list[dict]) -> dict[str, np.ndarray]:
-    """jobs: [{key, voice, text}] -> {key: float audio at native rate, rate}"""
-    tmp = Path(tempfile.mkdtemp(prefix="hha-espeak-"))
+# ---------------------------------------------------------------- Kokoro (Docker)
+def ensure_image() -> None:
+    if subprocess.run(["docker", "image", "inspect", KOKORO_IMAGE],
+                      capture_output=True).returncode == 0:
+        return
+    print(f"building {KOKORO_IMAGE} (once; installs CPU torch) ...")
+    with open(TOOLS / "Dockerfile.kokoro", "rb") as f:   # no build context needed
+        subprocess.run(["docker", "build", "-t", KOKORO_IMAGE, "-"], stdin=f, check=True)
+
+
+def synth_all(jobs: list[dict]) -> dict[str, tuple[np.ndarray, int]]:
+    """jobs: [{key, voice, text}] -> {key: (float audio in int16 scale, sample rate)}"""
+    ensure_image()
+    HF_CACHE.mkdir(exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="hha-kokoro-"))
     try:
-        lines = ["set -e"]
-        for i, j in enumerate(jobs):
-            (tmp / f"j{i:03d}.txt").write_text(j["text"], encoding="utf-8")
-            lines.append(f"espeak-ng -v '{j['voice']}' -s {RATE_WPM} -w j{i:03d}.wav -f j{i:03d}.txt")
-        (tmp / "run.sh").write_text("\n".join(lines) + "\n")
-        if shutil.which("espeak-ng"):
-            subprocess.run(["bash", "run.sh"], cwd=tmp, check=True)
-        else:
-            uid, gid = os.getuid(), os.getgid()
-            inner = ("apt-get update -qq >/dev/null && "
-                     "apt-get install -y -qq --no-install-recommends espeak-ng >/dev/null && "
-                     f"cd /work && bash run.sh && chown -R {uid}:{gid} /work")
-            subprocess.run(["docker", "run", "--rm", "-v", f"{tmp}:/work",
-                            "python:3.12-slim", "bash", "-c", inner], check=True)
+        (tmp / "jobs.json").write_text(json.dumps(
+            [{"voice": j["voice"], "text": j["text"]} for j in jobs], ensure_ascii=False),
+            encoding="utf-8")
+        subprocess.run(["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
+                        "-e", "HOME=/tmp", "-v", f"{tmp}:/work", "-v", f"{HF_CACHE}:/hf",
+                        "-v", f"{TOOLS / 'kokoro_render.py'}:/kokoro_render.py:ro",
+                        KOKORO_IMAGE, "python", "/kokoro_render.py"], check=True)
         out = {}
         for i, j in enumerate(jobs):
-            with wave.open(str(tmp / f"j{i:03d}.wav"), "rb") as w:
-                sr = w.getframerate()
+            with wave.open(str(tmp / f"{i:03d}.wav"), "rb") as w:   # 24 kHz mono PCM16
                 x = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float64)
-                if w.getnchannels() > 1:
-                    x = x.reshape(-1, w.getnchannels()).mean(axis=1)
-            out[j["key"]] = (x, sr)
+                out[j["key"]] = (x, w.getframerate())
+        t = json.loads((tmp / "timings.json").read_text())
+        print(f"  model load {t['load_s']} s, render {sum(t['render_s']):.1f} s total")
         return out
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -256,7 +279,7 @@ def main() -> None:
         jobs.append({"key": f"api/{cid}", "voice": d["voice"], "text": d["tts"], "path": path})
 
     if jobs:
-        print(f"synthesizing {len(jobs)} clips with espeak-ng ...")
+        print(f"synthesizing {len(jobs)} clips with Kokoro-82M ...")
         raw = synth_all(jobs)
         for j in jobs:
             x, sr = raw[j["key"]]

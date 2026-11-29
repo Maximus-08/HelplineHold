@@ -179,7 +179,10 @@ class AudioAnalyzer:
         # ---- speech segmentation ----
         self._preroll.append(pcm)
         if silent:
-            self._nonsilent_since = None
+            # A stop closure inside a word ("nam|askar") is a short silent gap; only a gap as
+            # long as the one that clears the heuristic envelope (0.2 s) ends the onset run.
+            if self.vad.mode == "silero" or self._env_sil * self._frame_s >= 0.2:
+                self._nonsilent_since = None
         elif self._nonsilent_since is None:
             self._nonsilent_since = t0
         self._recent.append((speech, t0))

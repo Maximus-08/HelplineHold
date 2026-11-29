@@ -1,7 +1,7 @@
 id: airline_refund
 display_name: "SkyWay Airlines (simulated)"
 numbers: ["+9118005550101"]
-voices: {ivr: "hi+f2", agent: "hi+f4"}
+voices: {ivr: "hf_beta", agent: "hf_alpha"}   # Kokoro-82M voices (sandbox/tools/gen_audio.py)
 start: welcome
 
 clips:

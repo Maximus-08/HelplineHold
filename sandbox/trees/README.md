@@ -5,7 +5,8 @@ Content written by the lead; loader/validator owned by the sandbox.
 Schema (per tree file):
 
 - `id`, `display_name`, `numbers` (e164 strings the sandbox answers on), `start` (node id)
-- `voices`: espeak-ng voice hints for the audio generator (`ivr`, `agent`)
+- `voices`: Kokoro-82M voice names for the audio generator (`ivr`, `agent`; Hindi voices
+  `hf_alpha`, `hf_beta`, `hm_omega`, `hm_psi`; see `sandbox/tools/gen_audio.py`)
 - `clips`: `clip_id -> {caption, lang: hi|en, tts}`. `caption` is what the sandbox sends as the
   caption event (Roman-script Hindi or English). `tts` is the text fed to the TTS (Devanagari
   for Hindi). Audio file: `sandbox/audio/<tree id>/<clip_id>.wav` (8 kHz mono PCM16).

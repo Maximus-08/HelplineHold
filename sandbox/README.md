@@ -53,10 +53,16 @@ docker build -t hha-sandbox . && docker run --rm --name hha-sbx-dev -p 18100:810
 
 ## Audio
 
-`tools/gen_audio.py` runs espeak-ng (locally if installed, else in a throwaway
-`python:3.12-slim` container) with each tree's voice hint (`voices.ivr`, `voices.agent` for
-`agent_*` clips, `en-gb+<variant>` for `lang: en` clips) at 150 wpm on the clip's `tts` text,
-then resamples to 8 kHz mono, trims edge silence, squeezes inner pauses to ≤ 400 ms (contract:
+`tools/gen_audio.py` renders each clip's `tts` text with the Kokoro-82M neural TTS (weights and
+voices Apache-2.0, ungated) in Docker: it builds a local image `hha-kokoro:0.9.4` once from
+`tools/Dockerfile.kokoro` (pinned CPU torch + kokoro 0.9.4) and caches the model download in
+`tools/.hf-cache/` (gitignored). Voices are Kokoro names: each tree's `voices.ivr`, and
+`voices.agent` for `agent_*` clips (Hindi: `hf_alpha`, `hf_beta`, `hm_omega`, `hm_psi`);
+`lang: en` clips and the disclosure lines use the voices set at the top of the script. Kokoro's
+Hindi phonemizer runs espeak-ng inside that image (GPL-3.0, build-time only). Prompts are
+pre-rendered and committed, so nothing synthesises speech during a call; on a laptop CPU the
+10.8 s airline main menu renders in about 3.8 s and a full run of all 41 clips takes about
+2 minutes. It then resamples to 8 kHz mono, trims edge silence, squeezes inner pauses to ≤ 400 ms (contract:
 < 500 ms) and peak-normalises to -3 dBFS. It also writes `api/assets/disclosure_{hi,en}.wav`
 + `api/assets/clips.json`, and `audio/_samples/`.
 

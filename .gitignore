@@ -28,3 +28,6 @@ web/dist/
 recordings/raw/
 deck/*.pdf.tmp
 deck/talk/png/
+
+# Kokoro-82M download cache for sandbox/tools/gen_audio.py
+sandbox/tools/.hf-cache/

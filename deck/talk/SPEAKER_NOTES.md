@@ -77,9 +77,9 @@ How to use this file:
 
 ## 11 · Not transcribing hold music cuts the estimated cost of a call by 47 %
 
-**Video (10 s).** "That matters for cost. A 36-minute call costs about 31 rupees if you transcribe everything; pausing on hold brings it to 16.50, 47 % less. In one real run we transcribed 44 % fewer seconds."
+**Video (10 s).** "That matters for cost. A 36-minute call costs about 31 rupees if you transcribe everything; pausing on hold brings it to 16.50, 47 % less. In one real run we transcribed 53 % fewer seconds."
 
-**Live.** This is the surprise [W]: the saving comes from *not* listening. Be clear that ₹31.32 vs ₹16.50 is a modelled 36-minute call on Plivo + Sarvam (A9); the 44 % is a measurement from a short demo call. Carrier minutes don't shrink; the next lever is callback menus.
+**Live.** This is the surprise [W]: the saving comes from *not* listening. Be clear that ₹31.32 vs ₹16.50 is a modelled 36-minute call on Plivo + Sarvam (A9); the 53 % is a measurement from a short demo call (0:43 of 1:31 transcribed). Carrier minutes don't shrink; the next lever is callback menus.
 
 ## 12 · Addressable market: we size the market bottom-up; no rupee figure until the gaps are filled
 
@@ -109,7 +109,7 @@ How to use this file:
 
 **Video (10 s).** "And it works: three of three end-to-end scenarios pass from a cold clone, 406 plus 87 unit tests, zero OTPs in any log, and it runs on docker compose up."
 
-**Live.** Add: prompts are pre-rendered with espeak-ng (the 13.6-second main menu renders in 21 ms), so there's no text-to-speech delay during a call.
+**Live.** Add: prompts are pre-rendered with the Kokoro-82M neural voice, Apache-2.0 (the 10.8-second main menu renders in 3.8 seconds on a laptop CPU), so there's no text-to-speech delay during a call.
 
 ## 17 · Next two weeks: pick the wedge with real users, then get carrier-ready
 

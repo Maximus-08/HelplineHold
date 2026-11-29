@@ -1,5 +1,5 @@
 id: common
-voices: {ivr: "hi+f2"}
+voices: {ivr: "hf_beta"}   # Kokoro-82M voice (sandbox/tools/gen_audio.py)
 clips:
   invalid_option:
     lang: hi

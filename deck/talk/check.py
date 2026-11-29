@@ -36,9 +36,9 @@ PILLARS = [
 ]
 NUMBERS = ["₹0.49/min", "₹0.38/min", "₹31.32", "₹16.50", "−47 %", "₹17.64", "₹2.82", "₹13.68",
            "$0.0048/min", "$0.0699", "$0.0044", "15 billion", "31,179", "57 %",
-           "3 / 3", "406", "87", "0.80", "44 %", "21 ms", "13.6 s"]
+           "3 / 3", "406", "87", "0.80", "53 %", "3.8 s", "10.8 s"]
 PROVIDERS = ["Plivo", "Twilio", "Exotel", "Sarvam", "Deepgram", "Claude Haiku 5.5",
-             "Web Speech", "Silero VAD", "faster-whisper", "Wispr Flow", "Google STT", "espeak-ng"]
+             "Web Speech", "Silero VAD", "faster-whisper", "Wispr Flow", "Google STT", "Kokoro-82M"]
 SLIDES_EXPECTED = ["Cost per call", "Real vs simulated", "Safety guardrails", "Contributions",
                    "Appendix", "Sources", "NAVIGATING", "HOLD", "AUTH_WALL", "HANDOFF"]
 

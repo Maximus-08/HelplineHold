@@ -52,8 +52,8 @@ def test_silence_music_and_dtmf_are_not_speech():
 
 
 @pytest.mark.skipif(clip("airline_refund", "main") is None, reason="sandbox audio not generated")
-def test_espeak_prompts_score_as_speech():
-    """espeak voices are robotic: check Silero still calls them speech."""
+def test_tts_prompts_score_as_speech():
+    """The pre-rendered TTS prompts (Kokoro-82M) must score as speech in Silero."""
     for cid in ("main", "hold_busy_en", "agent_greeting"):
         v = SpeechProb()
         pcm = clip("airline_refund", cid)

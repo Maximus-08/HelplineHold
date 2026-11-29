@@ -122,6 +122,9 @@ The web app has a replay mode that needs no backend: `/?mock=airline`, `/?mock=c
 
 ## Licences
 
-Code: MIT. Silero VAD model: MIT. IVR prompts are generated with espeak-ng (GPL-3.0, used only
-as a build tool; replaceable with recordings, see `sandbox/README.md`). Hold music is synthesized
-in code.
+Code: MIT. Silero VAD model: MIT. IVR prompts, agent lines and the disclosure line are
+pre-rendered with the Kokoro-82M neural TTS (weights and voices Apache-2.0; run on CPU in Docker
+by `sandbox/tools/gen_audio.py`, the 10.8 s main menu renders in about 3.8 s) and committed as
+WAVs, so no TTS runs during a call. Kokoro's Hindi phonemizer uses espeak-ng (GPL-3.0), only as
+a build tool. Prompts are replaceable with recordings, see `sandbox/README.md`. Hold music is
+synthesized in code.

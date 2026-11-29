@@ -37,7 +37,7 @@ class Clip(_M):
 
 
 class Voices(_M):
-    ivr: str = "hi"
+    ivr: str = "hf_beta"   # Kokoro-82M voice name, see sandbox/tools/gen_audio.py
     agent: str | None = None
 
 

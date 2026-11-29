@@ -144,7 +144,8 @@ def test_prompts_with_dtmf_between_them():
     for s in segs:
         i = int((s["end_s"] + 0.75) * 8000)
         pcm[i:i + len(tones)] = tones
-    evs = run(pcm[: int(37.0 * 8000)])
+    # Stop 1.5 s after the third prompt (its tones included), before the fourth clip starts.
+    evs = run(pcm[: int((segs[2]["end_s"] + 1.5) * 8000)])
     assert len(of(evs, SpeechStart)) == 3
 
 

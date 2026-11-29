@@ -1,0 +1,24 @@
+# Build-time TTS image for sandbox/tools/gen_audio.py. Never part of the running stack:
+# the clips it renders are committed WAVs, so nothing synthesises speech at call time.
+#
+#   docker build -t hha-kokoro:0.9.4 - < sandbox/tools/Dockerfile.kokoro   (no build context)
+# gen_audio.py runs this itself when the tag is missing.
+#
+# Kokoro-82M (weights + voices: Apache-2.0, ungated) is downloaded on first use into the
+# HF_HOME the generator mounts (sandbox/tools/.hf-cache, gitignored), not baked in here.
+# espeak-ng (GPL-3.0) is Kokoro's Hindi grapheme-to-phoneme step: a build-time tool only.
+FROM python:3.12-slim
+
+RUN apt-get update -qq \
+ && apt-get install -y -qq --no-install-recommends espeak-ng \
+ && rm -rf /var/lib/apt/lists/*
+
+# Pinned to the set the committed clips were rendered with (Kokoro's own deps included).
+RUN pip install --no-cache-dir torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+RUN pip install --no-cache-dir kokoro==0.9.4 misaki[en]==0.9.4 transformers==5.24.1 \
+      huggingface_hub==2.5.0 numpy==2.5.5 spacy==3.8.18 soundfile==0.13.1 \
+ && pip install --no-cache-dir \
+      https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+
+ENV HF_HOME=/hf PYTHONUNBUFFERED=1
+WORKDIR /work

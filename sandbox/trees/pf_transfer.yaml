@@ -3,7 +3,7 @@
 id: pf_transfer
 display_name: "Provident Fund helpline (simulated)"
 numbers: ["+9118005550202"]
-voices: {ivr: "hi+m3"}
+voices: {ivr: "hm_omega"}   # Kokoro-82M voice (sandbox/tools/gen_audio.py)
 start: welcome
 
 clips:

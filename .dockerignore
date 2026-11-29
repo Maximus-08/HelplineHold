@@ -8,3 +8,4 @@ deck
 recordings
 *.md
 !api/models/README.md
+sandbox/tools/.hf-cache

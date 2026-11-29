@@ -2,7 +2,7 @@
 id: credit_card
 display_name: "Apex Bank credit card (simulated)"
 numbers: ["+9118005550303"]
-voices: {ivr: "hi+f3", agent: "hi+m1"}
+voices: {ivr: "hf_alpha", agent: "hm_psi"}   # Kokoro-82M voices (sandbox/tools/gen_audio.py)
 start: welcome
 
 clips:

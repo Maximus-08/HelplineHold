@@ -330,7 +330,7 @@ svg text { font-family: "Ubuntu Sans", "DejaVu Sans", sans-serif; fill: var(--in
   <text x="623" y="194" font-size="38" font-weight="800" style="fill:#15803d">₹16.50 (−47 %)</text>
   <text x="280" y="262" font-size="28">↑ STT ₹2.82</text>
 </svg>
-<p>Measured in one run of the real stack: <b>44 % fewer</b> seconds transcribed.</p>
+<p>Measured in one run of the real stack: <b>53 % fewer</b> seconds transcribed.</p>
 <p class="src">Assumed 36-minute call (5 min menus, 30 min hold, 1 min pickup) on Plivo ₹0.38/min + Sarvam ₹0.49/min; arithmetic in the Appendix (SPEC §8d).<sup class="fn">[S15]</sup><sup class="fn">[S17]</sup></p>
 </div>
 <div class="footer"><span>Helpline Hold Agent · Round 2</span><span>11 / 29</span></div>
@@ -542,11 +542,11 @@ svg text { font-family: "Ubuntu Sans", "DejaVu Sans", sans-serif; fill: var(--in
 </tr>
 <tr>
 <td>Repeat filter, same run</td>
-<td>2 repeated hold announcements skipped without transcription; 44 % fewer audio seconds transcribed</td>
+<td>2 repeated hold announcements skipped without transcription; 53 % fewer audio seconds transcribed</td>
 </tr>
 <tr>
 <td>Prompt audio</td>
-<td>IVR prompts are pre-rendered at build time with espeak-ng: the 13.6 s main menu renders in 21 ms, so a call has no TTS latency</td>
+<td>IVR prompts are pre-rendered at build time with Kokoro-82M neural TTS: the 10.8 s main menu renders in 3.8 s on a laptop CPU, so a call has no TTS latency</td>
 </tr>
 </tbody>
 </table>
@@ -770,8 +770,8 @@ svg text { font-family: "Ubuntu Sans", "DejaVu Sans", sans-serif; fill: var(--in
 </tr>
 <tr>
 <td>IVR prompts</td>
-<td>Pre-rendered with espeak-ng at build time (13.6 s main menu in 21 ms)</td>
-<td>GPL-3.0, build tool only</td>
+<td>Pre-rendered with Kokoro-82M at build time (10.8 s main menu in 3.8 s on CPU)</td>
+<td>Apache-2.0 weights; espeak-ng phonemizer GPL-3.0, build tool only</td>
 <td>None at call time</td>
 <td>Team recordings</td>
 </tr>
@@ -951,7 +951,7 @@ svg text { font-family: "Ubuntu Sans", "DejaVu Sans", sans-serif; fill: var(--in
 </tr>
 </tbody>
 </table>
-<p class="note">The hold pause saves STT and LLM spend, not carrier minutes. Carrier minutes are billed for the whole call and become the largest line once the filter is on. Next lever: use "press 2 for a callback" menus, so the agent hangs up and waits for the company to call back. Measured in one real (simulated-network) airline run: 2 repeated hold announcements skipped and 44 % fewer audio seconds transcribed than naive streaming.</p>
+<p class="note">The hold pause saves STT and LLM spend, not carrier minutes. Carrier minutes are billed for the whole call and become the largest line once the filter is on. Next lever: use "press 2 for a callback" menus, so the agent hangs up and waits for the company to call back. Measured in one real (simulated-network) airline run: 2 repeated hold announcements skipped and 53 % fewer audio seconds transcribed than naive streaming.</p>
 <div class="footer"><span>Appendix · reference handout</span><span>27 / 29</span></div>
 </section>
 <section class="slide appx">
