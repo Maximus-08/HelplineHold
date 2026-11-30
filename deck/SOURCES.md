@@ -1,6 +1,6 @@
 # Deck sources and gaps
 
-Every number in `deck.md` and where it came from. Access date for all pages: **29 Nov 2026**.
+Every number in the deck (`deck/talk/talk.md`) and where it came from. Access date for all pages: **29 Nov 2026** (S21: 30 Nov).
 "Opened" means the page itself was fetched and the figure read from it; "search snippet" figures were **not** used in the deck.
 
 ## Problem, user, market, go-to-market (researched for the deck)
@@ -32,7 +32,7 @@ Every number in `deck.md` and where it came from. Access date for all pages: **2
 | S18 | Twilio India pricing, guidelines, Stream | https://www.twilio.com/en-us/voice/pricing/in · https://www.twilio.com/en-us/guidelines/in/voice · https://www.twilio.com/docs/voice/twiml/stream | $0.0496/min mobile, $0.0699/min landline, $0.0044/min Media Streams |
 | S19 | Twilio support, India toll-free | https://support.twilio.com/hc/en-us/articles/40728263317915 | Toll-free reachable only domestically |
 | S20 | Exotel KYC, pricing | https://developer.exotel.com/docs/getting-started/kyc-verification · https://exotel.com/pricing/business-phone-system/ | From ₹9,999 for 5 months; business KYC |
-| S21 | Anthropic Claude API model table (cached 2026-11-03; re-confirmed against the same table on 29 Nov) | Anthropic pricing page | Haiku 5.5 $0.10 / $0.50 per million tokens (≤ 100K-token prompts); Sonnet 5.5 $2 / $10; Opus 5.5 $4 / $20 |
+| S21 | Anthropic API pricing page (opened 30 Nov 2026) | https://platform.claude.com/docs/en/about-claude/pricing | Haiku 5.5 $0.10 / $0.50 per million tokens (≤ 100K-token prompts); Sonnet 5.5 $2 / $10; Opus 5.5 $4 / $20 |
 | S22 | Google STT, AssemblyAI pricing | https://cloud.google.com/speech-to-text/pricing · https://www.assemblyai.com/pricing | Google $0.016/min (V2) |
 | S23 | TRAI 2017 recommendation; TCCCPR 2018; DPDP Act 2023 | https://www.trai.gov.in/sites/default/files/2024-09/Recommendations_24_10_2017_0.pdf · https://www.trai.gov.in/sites/default/files/2025-01/RegulationUcc19072018.pdf · https://www.trai.gov.in/sites/default/files/2024-09/DPDT_11082024.pdf | Qualitative (blockers B3, B5, B6) |
 | S24 | Wispr Flow API; Silero VAD; Whisper paper | https://api-docs.wisprflow.ai/quickstart · https://github.com/snakers4/silero-vad · https://ar5iv.labs.arxiv.org/html/2212.04356 | Flow API by approval; VAD ~2 MB MIT; faster-whisper small Hindi WER 38.4 (FLEURS) |
@@ -41,18 +41,12 @@ Cost-per-call arithmetic (SPEC §8d) re-checked: 36 × 0.49 = ₹17.64; 5.75 × 
 
 Derived number in the deck: 900 million × 57 % ≈ 513 million (upper bound on Indic-preferring users; inherits the S6 caveat).
 
-## Gaps the team must fill (shown highlighted in the PDF)
+## Inputs not measured yet (labelled in the deck, no number given)
 
 | Slot in deck | What is needed | Where to look |
 |---|---|---|
 | Share of users who phone a company helpline in a year | A survey with stated method | LocalCircles, Ipsos/Kantar India CX studies, NCH annual report |
 | Helpline calls per caller per year | Contact frequency per person | Same; or an operator/brand disclosure |
 | Share of calls with long IVR + hold | Hold-time distribution for Indian helplines | ServiceNow full report (S1 parent), TRAI QoS for telecom call centres |
-| Per-call cost of an Indian contact centre | Rupees per handled call, with method | NASSCOM, Ken Research full report; vendor quotes are not sources |
-| Named digital-literacy partners | Organisations to approach | Team decision |
-| Family-plan price | Willingness to pay | The 20 interviews planned for 2 to 6 Dec |
-| Claude pricing | Confirm Haiku 5.5 rates on Anthropic's public pricing page | Before export |
-| Wispr Flow usage | Confirm the team actually dictated with Flow before saying so | Team |
-| [Team name], [Members] | Fill in | Team |
 
 Not used because only a search snippet supported it (do not add without opening the source): IAMAI "886 million users / 98 % Indic", EPFiGMS "17,54,297 grievances in 2025" (Lok Sabha AU2680, PDF fetch failed), DGCA monthly complaint counts, "$0.50 per call" India contact-centre cost (statistics roundup, no method), UNFPA "149 million 60+ in 2022".

@@ -1,8 +1,8 @@
 <!--
 Helpline Hold Agent: presentation deck (sparse main slides + appendix handout).
 Rules this deck follows: deck/PRESENTATION_NOTES.md. What to say: SPEAKER_NOTES.md.
-Facts come only from SPEC.md, README.md, deck/deck.md, deck/SOURCES.md, docs/CONTRACTS.md.
-Never add a number without a source. Unknowns stay as [needs source: ...].
+Facts come only from SPEC.md, README.md, deck/SOURCES.md, docs/CONTRACTS.md.
+Never add a number without a source. Unmeasured inputs are labelled as such; unverifiable claims are left out.
 Build: uv run --with playwright==1.58.0 --with markdown python deck/talk/build.py --png
 Check: uv run --with pypdf python deck/talk/check.py
 -->
@@ -16,7 +16,7 @@ Check: uv run --with pypdf python deck/talk/check.py
 
 <p class="promise">How it holds for you, and never touches your OTP.</p>
 
-<p class="team">[Team name] · [Members]</p>
+<p class="team">Side Quest · Nidhi Makwana, Avnish Jaltare</p>
 
 ---
 
@@ -237,9 +237,9 @@ Check: uv run --with pypdf python deck/talk/check.py
 <div class="body">
 <div class="mkt diagram">
 <div class="op"></div><div class="k">Internet users</div><div class="v">900 M+</div>
-<div class="op">×</div><div class="k">Share who call a helpline yearly</div><div class="v">[needs source]</div>
-<div class="op">×</div><div class="k">Helpline calls per caller</div><div class="v">[needs source]</div>
-<div class="op">×</div><div class="k">Share of calls with a long hold</div><div class="v">[needs source]</div>
+<div class="op">×</div><div class="k">Share who call a helpline yearly</div><div class="v">to measure</div>
+<div class="op">×</div><div class="k">Helpline calls per caller</div><div class="v">to measure</div>
+<div class="op">×</div><div class="k">Share of calls with a long hold</div><div class="v">to measure</div>
 <div class="op">×</div><div class="k">Price per connected call</div><div class="v">to test</div>
 </div>
 <p class="src">900 million+ active internet users by 2025: IAMAI-Kantar.[S6] Formula, inputs and demand signals in the Appendix.</p>
@@ -447,9 +447,9 @@ Bottom-up, written as a formula. Every input is either sourced or marked as a ga
 | Active internet users, India | on track to pass 900 million by 2025 | IAMAI-Kantar[S6] |
 | Share preferring Indian-language content | 57 % | IAMAI-Kantar[S6] |
 | Telephone subscriptions (Sep 2026), for reach | 1,367.93 million; 1,013.87 million broadband (excl. M2M) | TRAI[S8] |
-| Share of users who phone a company helpline in a year | [needs source: survey of helpline call incidence in India] | gap |
-| Helpline calls per caller per year | [needs source: contact frequency per person] | gap |
-| Share of calls with long IVR + hold | [needs source: hold-time distribution for Indian helplines] | gap |
+| Share of users who phone a company helpline in a year | Not measured yet | gap |
+| Helpline calls per caller per year | Not measured yet | gap |
+| Share of calls with long IVR + hold | Not measured yet | gap |
 | Price per connected call | Hypothesis, see Go-to-market | team decision |
 
 <p class="note">Upper bound of the language-first user base from sourced inputs only: 900 million × 57 % ≈ 513 million people. Caveat: press coverage reports the 57 % for users, and some outlets attribute it to urban users only.[S6] We do not quote a TAM in rupees until the three gaps are filled.</p>
@@ -487,10 +487,6 @@ These are formal complaints, a floor on the pain, not the size of it.
 
 Companies already spend billions answering calls. We sit on the caller's side as a thin layer, so this is context, not our revenue.
 
-## B2B2C line
-
-Value to a brand of fewer abandoned, repeated calls: cost per handled call in an Indian contact centre is [needs source: per-call cost, India, with methodology].
-
 </div>
 </div>
 
@@ -510,7 +506,7 @@ What the Round 2 build runs on: ₹0, no keys, no card.
 | Voice activity | Silero VAD (ONNX, ~2 MB, committed) | MIT | Low once vendored | Energy + spectral-flatness heuristic |
 | IVR transcripts | Sandbox captions (stand-in for a perfect STT); optional local faster-whisper profile | Free / MIT | faster-whisper small: Hindi WER 38.4 on FLEURS; adds GBs | Caption mode is the default |
 | IVR prompts | Pre-rendered with Kokoro-82M at build time (10.8 s main menu in 3.8 s on CPU) | Apache-2.0 weights; espeak-ng phonemizer GPL-3.0, build tool only | None at call time | Team recordings |
-| Wispr Flow | Team's dictation tool while building [confirm]; not a runtime dependency | n/a | API access is by approval ("exclusive access") | Runtime STT stays as above |
+| Wispr Flow | Not a runtime dependency | n/a | API access is by approval ("exclusive access") | Runtime STT stays as above |
 
 ---
 
@@ -588,13 +584,13 @@ Assumed call: 5 min of menus, 30 min on hold (a 15 s announcement every 30 s), 1
 
 - **Family**: "call for my parents". 138 million people were 60+ in 2021.[S7] Adult children set it up, parents speak to it.
 - **Consumer-rights groups** and the consumer-helpline ecosystem, where 14,26,046 grievances arrived in ten months of 2025.[S9]
-- **Digital-literacy NGOs** training first-time smartphone users. [needs source: named partner organisations to approach]
+- **Digital-literacy NGOs** training first-time smartphone users.
 
 ## Pricing hypothesis (to test, not a fact)
 
 - Charge only when a human is reached: pay per connected call.
 - Price floor: 3× the production cost of ₹16.50, so about ₹50 per connected call.
-- Family plan: one payer, several parents' phones. Price [needs source: willingness-to-pay interviews].
+- Family plan: one payer, several parents' phones.
 - B2B2C later: brands pay to receive pre-routed, pre-verified callers.
 
 </div>
@@ -620,7 +616,7 @@ Still zero-cost. Real helpline calls happen only after B1 (KYC) clears and the t
 
 ## Team
 
-[Team name] · [Members]
+Side Quest · Nidhi Makwana, Avnish Jaltare
 
 </div>
 </div>
@@ -654,7 +650,7 @@ All pages accessed 29 Nov 2026. Dependency prices as checked 2026-11-29 (enginee
 - [S18] Twilio India voice pricing https://www.twilio.com/en-us/voice/pricing/in · India guidelines https://www.twilio.com/en-us/guidelines/in/voice · Stream docs https://www.twilio.com/docs/voice/twiml/stream
 - [S19] Twilio support: Indian toll-free numbers reachable only domestically. https://support.twilio.com/hc/en-us/articles/40728263317915
 - [S20] Exotel KYC https://developer.exotel.com/docs/getting-started/kyc-verification · pricing https://exotel.com/pricing/business-phone-system/
-- [S21] Anthropic Claude API model table, cached 2026-11-03: Haiku 5.5 $0.10 / $0.50 per million tokens (prompts up to 100K tokens), Sonnet 5.5 $2 / $10, Opus 5.5 $4 / $20. [needs source: confirm on Anthropic's public pricing page before export]
+- [S21] Anthropic API pricing page, checked 30 Nov 2026: Haiku 5.5 $0.10 / $0.50 per million tokens (prompts up to 100K tokens), Sonnet 5.5 $2 / $10, Opus 5.5 $4 / $20. https://platform.claude.com/docs/en/about-claude/pricing
 - [S22] Google Cloud Speech-to-Text pricing https://cloud.google.com/speech-to-text/pricing · AssemblyAI pricing https://www.assemblyai.com/pricing
 - [S23] TRAI internet-telephony recommendation, Oct 2017 https://www.trai.gov.in/sites/default/files/2024-09/Recommendations_24_10_2017_0.pdf · TCCCPR 2018 https://www.trai.gov.in/sites/default/files/2025-01/RegulationUcc19072018.pdf · DPDP Act 2023 https://www.trai.gov.in/sites/default/files/2024-09/DPDT_11082024.pdf
 - [S24] Wispr Flow API quickstart (access by approval). https://api-docs.wisprflow.ai/quickstart · Silero VAD https://github.com/snakers4/silero-vad · Whisper paper (Hindi WER) https://ar5iv.labs.arxiv.org/html/2212.04356

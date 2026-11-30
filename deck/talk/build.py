@@ -221,7 +221,8 @@ INSPECT_JS = r"""
   });
   const words = t => (t.replace(/\[S\d+\]/g, ' ').match(/[\p{L}\p{N}₹][\p{L}\p{N}₹%.,'’\/+–−-]*/gu) || []).length;
   const clone = s.cloneNode(true);
-  clone.querySelectorAll('.footer, h1, .eyebrow, sup.fn, .src').forEach(e => e.remove());
+  // The team byline is names, not prose, so it doesn't count against the word budget.
+  clone.querySelectorAll('.footer, h1, .eyebrow, sup.fn, .src, .team').forEach(e => e.remove());
   // Diagrams: inline SVG and HTML box diagrams marked class="diagram".
   const svgText = [...clone.querySelectorAll('svg text, .diagram')].map(t => t.textContent).join(' ');
   clone.querySelectorAll('svg, .diagram').forEach(e => e.remove());

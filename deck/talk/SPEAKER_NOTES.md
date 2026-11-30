@@ -10,8 +10,7 @@ How to use this file:
 - **Live (~12 min).** Use the *Live* paragraph. About 40 s per slide, slower on 6, 8, 9 and 11.
   Pause after each section label ("verbal punctuation" [W]). Leave the Contributions slide up during Q&A.
 - Numbers you say aloud must be the ones on the slide or in the Appendix. Don't improvise market sizes:
-  the three market inputs are still `[needs source]`.
-- Before recording, fill `[Team name]` and `[Members]` on slide 1 and resolve the `[confirm]` on Wispr Flow (A6).
+  the three market inputs are not measured yet.
 
 ---
 
@@ -19,7 +18,7 @@ How to use this file:
 
 **Video (10 s).** "If you've ever sat on hold to a helpline: in the next three minutes you'll see an agent that does the waiting for you, in Hindi, and never touches your OTP."
 
-**Live.** Introduce the team by name here, not at the end [W]. Then the promise: "By the end of this you'll know how an agent can sit through an IVR and a hold queue for you, hand you over the moment a real person answers, and why it can never type your OTP." No joke at the start [W].
+**Live.** Introduce the team by name here, not at the end [W]: Side Quest, Nidhi Makwana and Avnish Jaltare. Then the promise: "By the end of this you'll know how an agent can sit through an IVR and a hold queue for you, hand you over the moment a real person answers, and why it can never type your OTP." No joke at the start [W].
 
 ## 2 · Reaching a human means sitting on hold, for hours
 
