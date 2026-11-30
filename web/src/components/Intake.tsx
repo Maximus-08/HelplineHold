@@ -57,7 +57,10 @@ export function Intake({ text, onText, onSubmit, busy, error, notice }: Props) {
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
-              if (canSubmit) onSubmit();
+              if (canSubmit) {
+                voice.stop();
+                onSubmit();
+              }
             }
           }}
           disabled={busy}
@@ -82,7 +85,7 @@ export function Intake({ text, onText, onSubmit, busy, error, notice }: Props) {
           {voice.available && (
             <span className="mic-caption" role="status">
               {voice.status === 'starting' && 'Starting...'}
-              {voice.status === 'listening' && 'Listening, speak now'}
+              {voice.status === 'listening' && 'Listening. Tap the mic when you’re done'}
               {voice.status === 'idle' && (voice.hint || 'Tap to speak')}
             </span>
           )}
@@ -101,7 +104,15 @@ export function Intake({ text, onText, onSubmit, busy, error, notice }: Props) {
       )}
 
       <div className="intake-actions">
-        <button type="button" className="btn btn-primary btn-xl" onClick={onSubmit} disabled={!canSubmit}>
+        <button
+          type="button"
+          className="btn btn-primary btn-xl"
+          onClick={() => {
+            voice.stop();
+            onSubmit();
+          }}
+          disabled={!canSubmit}
+        >
           {busy ? 'Finding the helpline...' : 'Find helpline'}
         </button>
       </div>
