@@ -10,7 +10,7 @@ Built for the Wispr x Scaler "India Runs on Voice" hackathon, Round 2.
 ## Run it (no keys, no phone line, ₹0)
 
 ```bash
-git clone <this repo> && cd <repo>
+git clone https://github.com/Maximus-08/HelplineHold.git && cd HelplineHold
 docker compose up --build
 ```
 
